@@ -2,20 +2,19 @@ package user
 
 import (
 	"strings"
-	"time"
+
+	"github.com/google/uuid"
 )
 
 type User struct {
-	id        int
-	username  string
-	email     string
-	password  string
-	createdAt int64 // timestamp
+	ID       string `json:"id"`
+	Email    string `json:"email"`
+	GitHubID int64  `json:"github_id"`
+	Username string `json:"username"`
+	IsAdmin  bool   `json:"is_admin"`
 }
 
-var _id = 0
-
-func New(username, email, password string) *User {
+func New(username, email, password string, isAdmin bool) *User {
 	if strings.Compare(username, "") == 0 {
 		return nil
 	}
@@ -28,12 +27,10 @@ func New(username, email, password string) *User {
 		return nil
 	}
 
-	_id++
 	return &User{
-		id:        _id,
-		username:  username,
-		email:     email,
-		password:  password,
-		createdAt: time.Now().Unix(),
+		ID:       uuid.New().String(),
+		Email:    email,
+		IsAdmin:  isAdmin,
+		Username: username,
 	}
 }
