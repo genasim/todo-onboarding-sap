@@ -16,17 +16,14 @@ func main() {
 	taskListRepo := memory.NewTaskListRepo()
 	taskRepo := memory.NewTaskRepo()
 
-	//userSvc := services.NewUserService(userRepo, "my-github-org")
 	listSvc := services.NewTaskListService(taskListRepo, userRepo)
 	taskSvc := services.NewTaskService(taskRepo, taskListRepo, userRepo)
 
-	//userHandler := handlers.NewUserHandler(userSvc)
 	listHandler := handlers.NewTaskListHandler(listSvc)
 	taskHandler := handlers.NewTaskHandler(taskSvc)
 
 	mux := http.NewServeMux()
 
-	//mux.HandleFunc("POST /api/users/sync", userHandler.SyncGitHubUser)
 	mux.HandleFunc("POST /api/lists", listHandler.CreateList)
 	mux.HandleFunc("GET /api/lists/{id}", listHandler.GetList)
 	mux.HandleFunc("POST /api/lists/{id}/members", listHandler.AddMember)

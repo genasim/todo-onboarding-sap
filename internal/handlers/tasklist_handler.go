@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"todo-sap-onboarding/internal/services"
 )
@@ -15,6 +16,7 @@ func NewTaskListHandler(svc *services.TaskListService) *TaskListHandler {
 }
 
 func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
+	fmt.Println(r.Header.Get("Authorization"))
 	requesterEmail := getRequesterEmail(r)
 	if requesterEmail == "" {
 		respondWithError(w, http.StatusUnauthorized, "Authentication required")
