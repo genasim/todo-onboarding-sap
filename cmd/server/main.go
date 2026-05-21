@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"todo-sap-onboarding/internal/handlers"
 	"todo-sap-onboarding/internal/middleware"
@@ -31,7 +32,13 @@ func main() {
 
 	httpRouter := middleware.With(mux, middleware.Logger, middleware.GithubAuth)
 
-	const PORT = 8000
+	var PORT = 3333
+	if _, ok := os.LookupEnv("TODO_SERVER_PORT"); !ok {
+		fmt.Println("Could not find TODO_SERVER_PORT env set; defaulting to 3333")
+	} else {
+		PORT, _ = strconv.Atoi(os.Getenv("TODO_SERVER_PORT"))
+	}
+
 	errChan := make(chan error)
 	ready := make(chan struct{})
 
@@ -44,7 +51,7 @@ func main() {
 	<-ready
 	fmt.Println("done!")
 	fmt.Printf(`|===========================================|
-|	Http server is listening on port %d   |
+|   Http server is listening on port %d
 |===========================================|
 `, PORT)
 	if err := <-errChan; err != nil {
