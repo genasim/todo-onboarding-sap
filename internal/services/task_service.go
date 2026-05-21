@@ -9,15 +9,15 @@ import (
 )
 
 type taskRepository interface {
-	Create(ctx context.Context, task models.Task) error
+	Create(task models.Task) error
 }
 
 type taskListTasksRepository interface {
-	GetByID(ctx context.Context, id string) (models.TaskList, error)
+	GetByID(id string) (models.TaskList, error)
 }
 
 type userTasksRepository interface {
-	GetByEmail(ctx context.Context, email string) (models.User, error)
+	GetByEmail(email string) (models.User, error)
 }
 
 type TaskService struct {
@@ -35,12 +35,12 @@ func NewTaskService(tr taskRepository, lr taskListTasksRepository, ur userTasksR
 }
 
 func (s *TaskService) AddTask(ctx context.Context, listID, title, requesterEmail string) (models.Task, error) {
-	list, err := s.listRepo.GetByID(ctx, listID)
+	list, err := s.listRepo.GetByID(listID)
 	if err != nil {
 		return models.Task{}, err
 	}
 
-	user, _ := s.userRepo.GetByEmail(ctx, requesterEmail)
+	user, _ := s.userRepo.GetByEmail(requesterEmail)
 
 	if !s.canModify(list, user) {
 		return models.Task{}, errors.New("cannot add tasks: you are not a member of this list")
@@ -54,7 +54,7 @@ func (s *TaskService) AddTask(ctx context.Context, listID, title, requesterEmail
 		IsCompleted: false,
 	}
 
-	err = s.taskRepo.Create(ctx, task)
+	err = s.taskRepo.Create(task)
 	return task, err
 }
 

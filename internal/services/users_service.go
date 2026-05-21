@@ -7,8 +7,8 @@ import (
 )
 
 type userRepository interface {
-	GetByEmail(ctx context.Context, email string) (models.User, error)
-	Create(ctx context.Context, user models.User) error
+	GetByEmail(email string) (models.User, error)
+	Create(user models.User) error
 }
 
 type UserService struct {
@@ -36,13 +36,13 @@ func (s *UserService) SyncGitHubUser(ctx context.Context, email string, userOrgs
 		return models.User{}, errors.New("unauthorized: not a member of the required GitHub organization")
 	}
 
-	user, err := s.repo.GetByEmail(ctx, email)
+	user, err := s.repo.GetByEmail(email)
 	if err != nil {
 		user = models.User{
 			Email:   email,
 			IsAdmin: false,
 		}
-		if err := s.repo.Create(ctx, user); err != nil {
+		if err := s.repo.Create(user); err != nil {
 			return models.User{}, err
 		}
 	}

@@ -7,12 +7,12 @@ import (
 )
 
 type taskListRepository interface {
-	Create(ctx context.Context, list models.TaskList) error
-	GetByID(ctx context.Context, id string) (models.TaskList, error)
-	Update(ctx context.Context, list models.TaskList) error
+	Create(list models.TaskList) error
+	GetByID(id string) (models.TaskList, error)
+	Update(list models.TaskList) error
 }
 type userTasklistRepository interface {
-	GetByEmail(ctx context.Context, email string) (models.User, error)
+	GetByEmail(email string) (models.User, error)
 }
 
 type TaskListService struct {
@@ -34,33 +34,33 @@ func (s *TaskListService) CreateList(ctx context.Context, name, ownerEmail strin
 		OwnerEmail:   ownerEmail,
 		MemberEmails: []string{},
 	}
-	err := s.listRepo.Create(ctx, newList)
+	err := s.listRepo.Create(newList)
 	return newList, err
 }
 
 func (s *TaskListService) AddMember(ctx context.Context, listID, requesterEmail, newMemberEmail string) error {
-	list, err := s.listRepo.GetByID(ctx, listID)
+	list, err := s.listRepo.GetByID(listID)
 	if err != nil {
 		return err
 	}
 
-	requester, _ := s.userRepo.GetByEmail(ctx, requesterEmail)
+	requester, _ := s.userRepo.GetByEmail(requesterEmail)
 
 	if list.OwnerEmail != requesterEmail && !requester.IsAdmin {
 		return errors.New("permission denied: only the owner or an admin can add members")
 	}
 
 	list.MemberEmails = append(list.MemberEmails, newMemberEmail)
-	return s.listRepo.Update(ctx, list)
+	return s.listRepo.Update(list)
 }
 
 func (s *TaskListService) GetList(ctx context.Context, listID, requesterEmail string) (models.TaskList, error) {
-	list, err := s.listRepo.GetByID(ctx, listID)
+	list, err := s.listRepo.GetByID(listID)
 	if err != nil {
 		return models.TaskList{}, err
 	}
 
-	requester, _ := s.userRepo.GetByEmail(ctx, requesterEmail)
+	requester, _ := s.userRepo.GetByEmail(requesterEmail)
 
 	if !s.hasAccess(list, requester) {
 		return models.TaskList{}, errors.New("access denied")

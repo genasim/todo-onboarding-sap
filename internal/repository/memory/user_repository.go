@@ -1,7 +1,6 @@
 package memory
 
 import (
-	"context"
 	"errors"
 	"sync"
 	"todo-sap-onboarding/internal/models"
@@ -16,7 +15,7 @@ func NewUserRepo() *UserRepo {
 	return &UserRepo{users: make(map[string]models.User)}
 }
 
-func (r *UserRepo) Create(ctx context.Context, user models.User) error {
+func (r *UserRepo) Create(user models.User) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if _, exists := r.users[user.Email]; exists {
@@ -26,7 +25,7 @@ func (r *UserRepo) Create(ctx context.Context, user models.User) error {
 	return nil
 }
 
-func (r *UserRepo) GetByEmail(ctx context.Context, email string) (models.User, error) {
+func (r *UserRepo) GetByEmail(email string) (models.User, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -37,7 +36,7 @@ func (r *UserRepo) GetByEmail(ctx context.Context, email string) (models.User, e
 	return user, nil
 }
 
-func (r *UserRepo) Update(ctx context.Context, user models.User) error {
+func (r *UserRepo) Update(user models.User) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if _, exists := r.users[user.Email]; !exists {
