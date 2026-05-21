@@ -29,6 +29,8 @@ func main() {
 	mux.HandleFunc("POST /api/lists/{id}/members", listHandler.AddMember)
 	mux.HandleFunc("POST /api/lists/{id}/tasks", taskHandler.CreateTask)
 
+	httpRouter := middleware.With(mux, middleware.Logger, middleware.GithubAuth)
+
 	const PORT = 8000
 	errChan := make(chan error)
 	ready := make(chan struct{})
@@ -36,7 +38,7 @@ func main() {
 	go func() {
 		fmt.Print("Server is starting ... ")
 		close(ready)
-		errChan <- http.ListenAndServe("localhost:"+strconv.Itoa(PORT), middleware.With(mux, middleware.Logger))
+		errChan <- http.ListenAndServe("localhost:"+strconv.Itoa(PORT), httpRouter)
 	}()
 
 	<-ready
