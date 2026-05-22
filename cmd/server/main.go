@@ -1,11 +1,13 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
-	"os"
 	"strconv"
+	"todo-sap-onboarding/internal/config"
+	"todo-sap-onboarding/internal/config/db"
 	"todo-sap-onboarding/internal/handlers"
 	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/repository/memory"
@@ -13,6 +15,42 @@ import (
 )
 
 func main() {
+	envConfig := config.LoadEnvVars()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	pool, err := db.Connect(ctx, envConfig)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer pool.Close()
+
+	httpRouter := initRouter()
+
+	errChan := make(chan error)
+	ready := make(chan struct{})
+
+	go func() {
+		fmt.Print("Server is starting ... ")
+		close(ready)
+		errChan <- http.ListenAndServe(
+			"localhost:"+strconv.Itoa(envConfig.Port), *httpRouter,
+		)
+	}()
+
+	<-ready
+	fmt.Println("done!")
+	fmt.Printf(`|===========================================|
+|   Http server is listening on port %d
+|===========================================|
+`, envConfig.Port)
+	if err := <-errChan; err != nil {
+		log.Fatal(err)
+	}
+}
+
+func initRouter() *http.Handler {
 	userRepo := memory.NewUserRepo()
 	taskListRepo := memory.NewTaskListRepo()
 	taskRepo := memory.NewTaskRepo()
@@ -30,31 +68,5 @@ func main() {
 	mux.HandleFunc("POST /api/lists/{id}/members", listHandler.AddMember)
 	mux.HandleFunc("POST /api/lists/{id}/tasks", taskHandler.CreateTask)
 
-	httpRouter := middleware.With(mux, middleware.Logger, middleware.GithubAuth)
-
-	var PORT = 3333
-	if _, ok := os.LookupEnv("TODO_SERVER_PORT"); !ok {
-		fmt.Println("Could not find TODO_SERVER_PORT env set; defaulting to 3333")
-	} else {
-		PORT, _ = strconv.Atoi(os.Getenv("TODO_SERVER_PORT"))
-	}
-
-	errChan := make(chan error)
-	ready := make(chan struct{})
-
-	go func() {
-		fmt.Print("Server is starting ... ")
-		close(ready)
-		errChan <- http.ListenAndServe("localhost:"+strconv.Itoa(PORT), httpRouter)
-	}()
-
-	<-ready
-	fmt.Println("done!")
-	fmt.Printf(`|===========================================|
-|   Http server is listening on port %d
-|===========================================|
-`, PORT)
-	if err := <-errChan; err != nil {
-		log.Fatal(err)
-	}
+	return new(middleware.With(mux, middleware.Logger, middleware.GithubAuth))
 }
