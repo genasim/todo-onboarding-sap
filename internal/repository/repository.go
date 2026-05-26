@@ -5,5 +5,5 @@ type Repository[T any] interface {
 	GetByID(id string) (*T, error)
 	Update(entity *T) error
 	Delete(id string) error
-	ListAll( ([]*T, error)
+	ListAll() ([]*T, error)
 }

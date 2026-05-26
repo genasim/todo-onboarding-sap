@@ -31,10 +31,9 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TaskListHandler) GetList(w http.ResponseWriter, r *http.Request) {
-	requesterEmail := getRequesterEmail(r)
 	listID := r.PathValue("id")
 
-	list, err := h.svc.GetList(r.Context(), listID, requesterEmail)
+	list, err := h.svc.GetList(r.Context(), listID)
 	if err != nil {
 		respondWithError(w, http.StatusForbidden, err.Error())
 		return

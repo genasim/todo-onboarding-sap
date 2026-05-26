@@ -1,18 +1,22 @@
 package models
 
 type TaskListDto struct {
-	Name    string `json:"name"`
-	OwnerID string `json:"owner_email"`
-	Members []User `json:"members"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	OwnerID     string   `json:"owner_id"`
+	MemberIDs   []string `json:"member_ids"`
 }
 
 type TaskList struct {
-	TaskListDto
-	ID string `json:"id"`
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	OwnerID     string `json:"owner_id"`
+	Members     []User `json:"members"`
 }
 
-func NewTaskListDto(name, ownerId string, members []User) *TaskListDto {
-	if name == "" {
+func NewTaskListDto(title, description, ownerId string, memberIDs []string) *TaskListDto {
+	if title == "" {
 		return nil
 	}
 
@@ -20,13 +24,10 @@ func NewTaskListDto(name, ownerId string, members []User) *TaskListDto {
 		return nil
 	}
 
-	if members == nil {
-		return nil
-	}
-
 	return &TaskListDto{
-		Name:    name,
-		OwnerID: ownerId,
-		Members: members,
+		Title:       title,
+		Description: description,
+		OwnerID:     ownerId,
+		MemberIDs:   memberIDs,
 	}
 }

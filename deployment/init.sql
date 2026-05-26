@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS task_lists
 (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     owner_id    UUID REFERENCES users (id) ON DELETE CASCADE,
-    name        VARCHAR(100) NOT NULL UNIQUE,
+    title        VARCHAR(100) NOT NULL UNIQUE,
     description TEXT
 );
 
@@ -36,11 +36,11 @@ INSERT INTO users (email, name)
 VALUES ('test.user@example.com', 'John Doe'),
        ('another.user@example.com', 'Jane Smith');
 
-INSERT INTO task_lists (name, description, owner_id)
+INSERT INTO task_lists (title, description, owner_id)
 VALUES ('Work Project', 'Main office project board', (SELECT id FROM users WHERE email = 'test.user@example.com'));
 
 INSERT INTO tasklist_users_join (list_id, user_id)
-VALUES ((SELECT id FROM task_lists WHERE name = 'Work Project'),
+VALUES ((SELECT id FROM task_lists WHERE title = 'Work Project'),
         (SELECT id FROM users WHERE email = 'test.user@example.com')),
-       ((SELECT id FROM task_lists WHERE name = 'Work Project'),
+       ((SELECT id FROM task_lists WHERE title = 'Work Project'),
         (SELECT id FROM users WHERE email = 'another.user@example.com'));

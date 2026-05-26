@@ -7,76 +7,40 @@ import (
 )
 
 type taskListRepository interface {
-	Create(list models.TaskList) error
-	GetByID(id string) (models.TaskList, error)
-	Update(list models.TaskList) error
-}
-type userTasklistRepository interface {
-	GetByEmail(email string) (models.User, error)
+	Create(ctx context.Context, list models.TaskListDto) (models.TaskList, error)
+	GetByID(ctx context.Context, id string) (models.TaskList, error)
+	Update(ctx context.Context, list models.TaskList) error
 }
 
 type TaskListService struct {
 	listRepo taskListRepository
-	userRepo userTasklistRepository
 }
 
-func NewTaskListService(lr taskListRepository, ur userTasklistRepository) *TaskListService {
+func NewTaskListService(lr taskListRepository) *TaskListService {
 	return &TaskListService{
 		listRepo: lr,
-		userRepo: ur,
 	}
 }
 
 func (s *TaskListService) CreateList(ctx context.Context, name, ownerEmail string) (models.TaskList, error) {
-	newList := models.TaskList{
-		ID:           "gen-uuid-here",
+	taskListDto := models.TaskListDto{
 		Name:         name,
 		OwnerEmail:   ownerEmail,
-		MemberEmails: []string{},
+		MemberEmails: nil,
 	}
-	err := s.listRepo.Create(newList)
-	return newList, err
+	return s.listRepo.Create(ctx, taskListDto)
 }
 
-func (s *TaskListService) AddMember(ctx context.Context, listID, requesterEmail, newMemberEmail string) error {
-	list, err := s.listRepo.GetByID(listID)
-	if err != nil {
-		return err
+func (s *TaskListService) AddMember(ctx context.Context, listID, requesterEmail, newMemberEmail string) (newMember string, err error) {
+	if listID == "" {
+		return "", errors.New("cannot fetch task list based on empty ID")
 	}
-
-	requester, _ := s.userRepo.GetByEmail(requesterEmail)
-
-	if list.OwnerEmail != requesterEmail && !requester.IsAdmin {
-		return errors.New("permission denied: only the owner or an admin can add members")
-	}
-
-	list.MemberEmails = append(list.MemberEmails, newMemberEmail)
-	return s.listRepo.Update(list)
+	return "", nil
 }
 
-func (s *TaskListService) GetList(ctx context.Context, listID, requesterEmail string) (models.TaskList, error) {
-	list, err := s.listRepo.GetByID(listID)
-	if err != nil {
-		return models.TaskList{}, err
+func (s *TaskListService) GetList(ctx context.Context, listID string) (models.TaskList, error) {
+	if listID == "" {
+		return models.TaskList{}, errors.New("cannot fetch task list based on empty ID")
 	}
-
-	requester, _ := s.userRepo.GetByEmail(requesterEmail)
-
-	if !s.hasAccess(list, requester) {
-		return models.TaskList{}, errors.New("access denied")
-	}
-
-	return list, nil
-}
-
-func (s *TaskListService) hasAccess(list models.TaskList, user models.User) bool {
-	if user.IsAdmin || list.OwnerEmail == user.Email {
-		return true
-	}
-	for _, m := range list.MemberEmails {
-		if m == user.Email {
-			return true
-		}
-	}
-	return false
+	return s.listRepo.GetByID(ctx, listID)
 }
