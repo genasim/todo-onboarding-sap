@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"todo-sap-onboarding/internal/models"
-
-	"github.com/google/uuid"
 )
 
 type taskRepository interface {
@@ -45,27 +43,27 @@ func (s *TaskService) AddTask(ctx context.Context, listID, title, requesterEmail
 	if !s.canModify(list, user) {
 		return models.Task{}, errors.New("cannot add tasks: you are not a member of this list")
 	}
-
-	id := uuid.New().String()
-	task := models.Task{
-		ID:          id,
-		ListID:      listID,
-		Title:       title,
-		IsCompleted: false,
-	}
-
-	err = s.taskRepo.Create(task)
-	return task, err
+	//
+	//id := uuid.New().String()
+	//task := models.Task{
+	//	ID:          id,
+	//	ListID:      listID,
+	//	Title:       title,
+	//	IsCompleted: false,
+	//}
+	//
+	//err = s.taskRepo.Create(task)
+	return models.Task{}, err
 }
 
 func (s *TaskService) canModify(list models.TaskList, user models.User) bool {
-	if user.IsAdmin || list.OwnerEmail == user.Email {
-		return true
-	}
-	for _, m := range list.MemberEmails {
-		if m == user.Email {
-			return true
-		}
-	}
+	//if user.IsAdmin || list.OwnerEmail == user.Email {
+	//	return true
+	//}
+	//for _, m := range list.MemberEmails {
+	//	if m == user.Email {
+	//		return true
+	//	}
+	//}
 	return false
 }

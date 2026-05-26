@@ -18,10 +18,10 @@ func NewTaskListRepo(pool *pgxpool.Pool) *TaskListRepo {
 	return &TaskListRepo{pool: pool}
 }
 
-func (r *TaskListRepo) Create(ctx context.Context, list models.TaskListDto) (models.TaskList, error) {
+func (r *TaskListRepo) Create(ctx context.Context, list models.TaskListDto) (*models.TaskList, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return models.TaskList{}, fmt.Errorf("failed to begin transaction: %w", err)
+		return &models.TaskList{}, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
@@ -34,7 +34,7 @@ func (r *TaskListRepo) Create(ctx context.Context, list models.TaskListDto) (mod
 	var newListID string
 	err = tx.QueryRow(ctx, insertListQuery, list.OwnerID, list.Title, list.Description).Scan(&newListID)
 	if err != nil {
-		return models.TaskList{}, fmt.Errorf("failed to insert task list: %w", err)
+		return &models.TaskList{}, fmt.Errorf("failed to insert task list: %w", err)
 	}
 
 	if len(list.MemberIDs) > 0 {
@@ -53,10 +53,10 @@ func (r *TaskListRepo) Create(ctx context.Context, list models.TaskListDto) (mod
 	}
 
 	if err := tx.Commit(ctx); err != nil {
-		return models.TaskList{}, fmt.Errorf("failed to commit transaction: %w", err)
+		return &models.TaskList{}, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
-	return models.TaskList{
+	return &models.TaskList{
 		ID:          newListID,
 		Title:       list.Title,
 		Description: list.Description,
@@ -65,18 +65,20 @@ func (r *TaskListRepo) Create(ctx context.Context, list models.TaskListDto) (mod
 	}, nil
 }
 
-func (r *TaskListRepo) GetByID(ctx context.Context, id string) (models.TaskList, error) {
+func (r *TaskListRepo) FetchByID(ctx context.Context, id string) (*models.TaskList, error) {
 	const query = `
 		SELECT id, title, description, owner_id FROM task_lists WHERE id = $1;
 	`
 
-	var list models.TaskList
+	list := models.TaskList{
+		Members: []models.User{},
+	}
 	err := r.pool.QueryRow(ctx, query, id).Scan(&list.ID, &list.Title, &list.Description, &list.OwnerID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return models.TaskList{}, fmt.Errorf("task list with ID %s not found", id)
+			return &models.TaskList{}, fmt.Errorf("task list with ID %s not found", id)
 		}
-		return models.TaskList{}, err
+		return &models.TaskList{}, err
 	}
 
 	const membersQuery = `
@@ -87,9 +89,10 @@ func (r *TaskListRepo) GetByID(ctx context.Context, id string) (models.TaskList,
 	`
 	rows, err := r.pool.Query(ctx, membersQuery, id)
 	if err != nil {
-		return models.TaskList{}, fmt.Errorf("failed to fetch task list members: %w", err)
+		return &models.TaskList{}, fmt.Errorf("failed to fetch task list members: %w", err)
 	}
 	defer rows.Close()
+
 	for rows.Next() {
 		var u models.User
 		if err := rows.Scan(&u.ID, &u.Email, &u.Name); err == nil {
@@ -97,10 +100,10 @@ func (r *TaskListRepo) GetByID(ctx context.Context, id string) (models.TaskList,
 		}
 	}
 
-	return list, nil
+	return &list, nil
 }
 
-func (r *TaskListRepo) Update(ctx context.Context, list models.TaskList) error {
+func (r *TaskListRepo) Update(ctx context.Context, list *models.TaskList) error {
 	const query = `
 		UPDATE task_lists SET title = $1, description = $2, owner_id = $3
 		WHERE id = $4;
@@ -109,15 +112,16 @@ func (r *TaskListRepo) Update(ctx context.Context, list models.TaskList) error {
 	return err
 }
 
-func (r *TaskListRepo) Delete(ctx context.Context, tasklistID string) error {
+func (r *TaskListRepo) Delete(ctx context.Context, tasklistID string) (string, error) {
 	const query = `
 		DELETE FROM task_lists WHERE id = $1;
 	`
+
 	_, err := r.pool.Exec(ctx, query, tasklistID)
-	return err
+	return tasklistID, err
 }
 
-func (r *TaskListRepo) ListAll(ctx context.Context) ([]models.TaskList, error) {
+func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) {
 	const query = `
 		SELECT id, title, description, owner_id FROM task_lists;
 	`
@@ -129,7 +133,9 @@ func (r *TaskListRepo) ListAll(ctx context.Context) ([]models.TaskList, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		var list models.TaskList
+		list := models.TaskList{
+			Members: []models.User{},
+		}
 		if err := rows.Scan(&list.ID, &list.Title, &list.Description, &list.OwnerID); err == nil {
 			lists = append(lists, list)
 		}

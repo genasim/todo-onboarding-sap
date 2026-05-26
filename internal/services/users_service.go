@@ -36,16 +36,16 @@ func (s *UserService) SyncGitHubUser(ctx context.Context, email string, userOrgs
 		return models.User{}, errors.New("unauthorized: not a member of the required GitHub organization")
 	}
 
-	user, err := s.repo.GetByEmail(email)
-	if err != nil {
-		user = models.User{
-			Email:   email,
-			IsAdmin: false,
-		}
-		if err := s.repo.Create(user); err != nil {
-			return models.User{}, err
-		}
-	}
+	//user, err := s.repo.GetByEmail(email)
+	//if err != nil {
+	//	user = models.User{
+	//		Email:   email,
+	//		IsAdmin: false,
+	//	}
+	//	if err := s.repo.Create(user); err != nil {
+	//		return models.User{}, err
+	//	}
+	//}
 
-	return user, nil
+	return models.User{}, nil
 }

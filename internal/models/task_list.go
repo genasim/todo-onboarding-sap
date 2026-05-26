@@ -15,12 +15,8 @@ type TaskList struct {
 	Members     []User `json:"members"`
 }
 
-func NewTaskListDto(title, description, ownerId string, memberIDs []string) *TaskListDto {
-	if title == "" {
-		return nil
-	}
-
-	if ownerId == "" {
+func NewTaskListDto(title, description, ownerId string) *TaskListDto {
+	if title == "" || ownerId == "" || description == "" {
 		return nil
 	}
 
@@ -28,6 +24,6 @@ func NewTaskListDto(title, description, ownerId string, memberIDs []string) *Tas
 		Title:       title,
 		Description: description,
 		OwnerID:     ownerId,
-		MemberIDs:   memberIDs,
+		MemberIDs:   []string{},
 	}
 }

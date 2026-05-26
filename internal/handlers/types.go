@@ -1,7 +1,8 @@
 package handlers
 
 type CreateListRequest struct {
-	Name string `json:"name"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
 }
 
 type AddMemberRequest struct {

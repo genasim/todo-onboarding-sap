@@ -11,7 +11,6 @@ import (
 	"todo-sap-onboarding/internal/handlers"
 	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/repository/database"
-	"todo-sap-onboarding/internal/repository/memory"
 	"todo-sap-onboarding/internal/services"
 )
 
@@ -27,23 +26,25 @@ func main() {
 	}
 	defer pool.Close()
 
-	userRepo := memory.NewUserRepo()
+	//userRepo := memory.NewUserRepo()
 	//taskListRepo := memory.NewTaskListRepo()
 	taskListRepo := database.NewTaskListRepo(pool)
-	taskRepo := memory.NewTaskRepo()
+	//taskRepo := memory.NewTaskRepo()
 
-	listSvc := services.NewTaskListService(taskListRepo, userRepo)
-	taskSvc := services.NewTaskService(taskRepo, taskListRepo, userRepo)
+	listSvc := services.NewTaskListService(taskListRepo)
+	//taskSvc := services.NewTaskService(taskRepo, taskListRepo, userRepo)
 
 	listHandler := handlers.NewTaskListHandler(listSvc)
-	taskHandler := handlers.NewTaskHandler(taskSvc)
+	//taskHandler := handlers.NewTaskHandler(taskSvc)
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("POST /api/tasklists", listHandler.CreateList)
-	mux.HandleFunc("GET /api/tasklists/{id}", listHandler.GetList)
-	mux.HandleFunc("POST /api/tasklists/{id}/members", listHandler.AddMember)
-	mux.HandleFunc("POST /api/tasklists/{id}/tasks", taskHandler.CreateTask)
+	mux.HandleFunc("GET /api/tasklists/", listHandler.GetAllLists)
+	mux.HandleFunc("POST /api/tasklists/", listHandler.CreateList)
+	mux.HandleFunc("GET /api/tasklists/{id}/", listHandler.GetList)
+	mux.HandleFunc("POST /api/tasklists/{id}/members/", listHandler.AddMember)
+	mux.HandleFunc("DELETE /api/tasklists/{id}", listHandler.DeleteTaskList)
+	//mux.HandleFunc("POST /api/tasklists/{id}/tasks", taskHandler.CreateTask)
 
 	httpRouter := middleware.With(mux, middleware.Logger, middleware.GithubAuth)
 
