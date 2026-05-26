@@ -2,18 +2,20 @@ package models
 
 import (
 	"strings"
-
-	"github.com/google/uuid"
 )
 
-type TaskList struct {
-	ID           string   `json:"id"`
+type TaskListDto struct {
 	Name         string   `json:"name"`
 	OwnerEmail   string   `json:"owner_email"`   // The creator (User.Email)
 	MemberEmails []string `json:"member_emails"` // List of users allowed to read/modify
 }
 
-func NewTaskList(name, ownerEmail string, memberEmails []string) *TaskList {
+type TaskList struct {
+	TaskListDto
+	ID string `json:"id"`
+}
+
+func NewTaskListDto(name, ownerEmail string, memberEmails []string) *TaskListDto {
 	if strings.Compare(name, "") == 0 {
 		return nil
 	}
@@ -26,9 +28,7 @@ func NewTaskList(name, ownerEmail string, memberEmails []string) *TaskList {
 		return nil
 	}
 
-	id := uuid.New().String()
-	return &TaskList{
-		ID:           id,
+	return &TaskListDto{
 		Name:         name,
 		OwnerEmail:   ownerEmail,
 		MemberEmails: memberEmails,

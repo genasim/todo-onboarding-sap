@@ -29,7 +29,7 @@ func LoadEnvVars() *Config {
 	dbHost := getEnv("POSTGRES_HOST", "")
 
 	if dbUser == "" || dbPassword == "" || dbDatabaseName == "" || dbHost == "" {
-		log.Fatal("Cannot start todo server without db credentials")
+		log.Fatal("Cannot start todo server without database credentials")
 	}
 
 	cfg := &Config{
