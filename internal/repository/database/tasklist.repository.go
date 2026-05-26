@@ -125,13 +125,13 @@ func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) 
 	const query = `
 		SELECT id, title, description, owner_id FROM task_lists;
 	`
-	var lists []models.TaskList
 	rows, err := r.pool.Query(ctx, query)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
+	lists := []models.TaskList{}
 	for rows.Next() {
 		list := models.TaskList{
 			Members: []models.User{},

@@ -21,8 +21,7 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := h.svc.CreateList(r.Context(),
-		req.Title, req.Description, "d400d065-cf81-4769-ba80-2142de0a4f24")
+	list, err := h.svc.CreateList(r.Context(), req.Title, req.Description, req.OwnerID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return

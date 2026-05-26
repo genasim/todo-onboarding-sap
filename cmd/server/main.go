@@ -26,24 +26,31 @@ func main() {
 	}
 	defer pool.Close()
 
-	//userRepo := memory.NewUserRepo()
-	//taskListRepo := memory.NewTaskListRepo()
-	taskListRepo := database.NewTaskListRepo(pool)
-	//taskRepo := memory.NewTaskRepo()
-
-	listSvc := services.NewTaskListService(taskListRepo)
 	//taskSvc := services.NewTaskService(taskRepo, taskListRepo, userRepo)
 
-	listHandler := handlers.NewTaskListHandler(listSvc)
 	//taskHandler := handlers.NewTaskHandler(taskSvc)
-
 	mux := http.NewServeMux()
+
+	listRepo := database.NewTaskListRepo(pool)
+	listService := services.NewTaskListService(listRepo)
+	listHandler := handlers.NewTaskListHandler(listService)
 
 	mux.HandleFunc("GET /api/tasklists/", listHandler.GetAllLists)
 	mux.HandleFunc("POST /api/tasklists/", listHandler.CreateList)
 	mux.HandleFunc("GET /api/tasklists/{id}/", listHandler.GetList)
 	mux.HandleFunc("POST /api/tasklists/{id}/members/", listHandler.AddMember)
-	mux.HandleFunc("DELETE /api/tasklists/{id}", listHandler.DeleteTaskList)
+	mux.HandleFunc("DELETE /api/tasklists/{id}/", listHandler.DeleteTaskList)
+
+	userRepo := database.NewUserRepo(pool)
+	userService := services.NewUserService(userRepo)
+	userHandler := handlers.NewUserHandler(userService)
+
+	mux.HandleFunc("GET /api/users/", userHandler.GetAllUsers)
+	mux.HandleFunc("GET /api/users/{id}/", userHandler.GetUser)
+	mux.HandleFunc("POST /api/users/", userHandler.CreateUser)
+	mux.HandleFunc("DELETE /api/users/{id}/", userHandler.DeleteUser)
+	mux.HandleFunc("PUT /api/users/{id}/", userHandler.UpdateUser)
+
 	//mux.HandleFunc("POST /api/tasklists/{id}/tasks", taskHandler.CreateTask)
 
 	httpRouter := middleware.With(mux, middleware.Logger, middleware.GithubAuth)

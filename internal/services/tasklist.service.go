@@ -34,7 +34,7 @@ func (s *TaskListService) AddMember(ctx context.Context, listID, requesterEmail,
 
 func (s *TaskListService) GetList(ctx context.Context, listID string) (*models.TaskList, error) {
 	if listID == "" {
-		return &models.TaskList{}, errors.New("cannot fetch task list based on empty ID")
+		return nil, errors.New("cannot fetch task list based on empty ID")
 	}
 	return s.listRepo.FetchByID(ctx, listID)
 }

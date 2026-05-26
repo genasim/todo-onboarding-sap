@@ -1,9 +1,8 @@
 package models
 
 type UserDto struct {
-	Email    string `json:"email"`
-	Name     string `json:"name"`
-	GithubID int64  `json:"github_id"`
+	Email string `json:"email"`
+	Name  string `json:"name"`
 }
 
 type User struct {
@@ -11,7 +10,7 @@ type User struct {
 	ID string `json:"id"`
 }
 
-func NewDto(email, name string, githubID int64) *UserDto {
+func NewUserDto(email, name string) *UserDto {
 	if name == "" {
 		return nil
 	}
@@ -20,13 +19,8 @@ func NewDto(email, name string, githubID int64) *UserDto {
 		return nil
 	}
 
-	if githubID < 0 {
-		return nil
-	}
-
 	return &UserDto{
-		Email:    email,
-		Name:     name,
-		GithubID: githubID,
+		Email: email,
+		Name:  name,
 	}
 }
