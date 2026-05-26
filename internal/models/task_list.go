@@ -1,13 +1,9 @@
 package models
 
-import (
-	"strings"
-)
-
 type TaskListDto struct {
-	Name         string   `json:"name"`
-	OwnerEmail   string   `json:"owner_email"`   // The creator (User.Email)
-	MemberEmails []string `json:"member_emails"` // List of users allowed to read/modify
+	Name    string `json:"name"`
+	OwnerID string `json:"owner_email"`
+	Members []User `json:"members"`
 }
 
 type TaskList struct {
@@ -15,22 +11,22 @@ type TaskList struct {
 	ID string `json:"id"`
 }
 
-func NewTaskListDto(name, ownerEmail string, memberEmails []string) *TaskListDto {
-	if strings.Compare(name, "") == 0 {
+func NewTaskListDto(name, ownerId string, members []User) *TaskListDto {
+	if name == "" {
 		return nil
 	}
 
-	if strings.Compare(ownerEmail, "") == 0 {
+	if ownerId == "" {
 		return nil
 	}
 
-	if memberEmails == nil {
+	if members == nil {
 		return nil
 	}
 
 	return &TaskListDto{
-		Name:         name,
-		OwnerEmail:   ownerEmail,
-		MemberEmails: memberEmails,
+		Name:    name,
+		OwnerID: ownerId,
+		Members: members,
 	}
 }

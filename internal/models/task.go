@@ -2,19 +2,22 @@ package models
 
 import (
 	"strings"
-
-	"github.com/google/uuid"
 )
 
-type Task struct {
-	ID          string `json:"id"`
-	ListID      string `json:"list_id"` // Foreign key to TodoList
+type TaskDto struct {
+	ListID      string `json:"list_id"`
+	CreatorID   string `json:"creator_id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	IsCompleted bool   `json:"is_completed"`
 }
 
-func NewTodo(title, description, listID string, isCompleted bool) *Task {
+type Task struct {
+	TaskDto
+	ID string `json:"id"`
+}
+
+func NewTodoDto(listID, creatorID, title, description string, isCompleted bool) *TaskDto {
 	if strings.Compare(title, "") == 0 {
 		return nil
 	}
@@ -23,10 +26,9 @@ func NewTodo(title, description, listID string, isCompleted bool) *Task {
 		return nil
 	}
 
-	id := uuid.New().String()
-	return &Task{
-		ID:          id,
+	return &TaskDto{
 		ListID:      listID,
+		CreatorID:   creatorID,
 		Title:       title,
 		Description: description,
 		IsCompleted: isCompleted,

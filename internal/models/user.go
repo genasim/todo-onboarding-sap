@@ -1,36 +1,32 @@
 package models
 
-import (
-	"strings"
-
-	"github.com/google/uuid"
-)
-
-type User struct {
-	ID       string `json:"id"`
+type UserDto struct {
 	Email    string `json:"email"`
-	GitHubID int64  `json:"github_id"`
-	Username string `json:"username"`
-	IsAdmin  bool   `json:"is_admin"`
+	Name     string `json:"name"`
+	GithubID int64  `json:"github_id"`
 }
 
-func New(username, email, password string, isAdmin bool) *User {
-	if strings.Compare(username, "") == 0 {
+type User struct {
+	UserDto
+	ID string `json:"id"`
+}
+
+func NewDto(email, name string, githubID int64) *UserDto {
+	if name == "" {
 		return nil
 	}
 
-	if strings.Compare(password, "") == 0 {
+	if email == "" {
 		return nil
 	}
 
-	if strings.Compare(email, "") == 0 {
+	if githubID < 0 {
 		return nil
 	}
 
-	return &User{
-		ID:       uuid.New().String(),
+	return &UserDto{
 		Email:    email,
-		IsAdmin:  isAdmin,
-		Username: username,
+		Name:     name,
+		GithubID: githubID,
 	}
 }
