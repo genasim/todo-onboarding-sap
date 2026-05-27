@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS task_lists
 (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     owner_id    UUID REFERENCES users (id) ON DELETE CASCADE,
-    title        VARCHAR(100) NOT NULL UNIQUE,
+    title       VARCHAR(100) NOT NULL UNIQUE,
     description TEXT
 );
 

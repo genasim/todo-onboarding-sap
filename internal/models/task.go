@@ -1,9 +1,5 @@
 package models
 
-import (
-	"strings"
-)
-
 type TaskDto struct {
 	ListID      string `json:"list_id"`
 	CreatorID   string `json:"creator_id"`
@@ -17,12 +13,16 @@ type Task struct {
 	ID string `json:"id"`
 }
 
-func NewTodoDto(listID, creatorID, title, description string, isCompleted bool) *TaskDto {
-	if strings.Compare(title, "") == 0 {
+func NewTaskDto(listID, creatorID, title, description string, isCompleted bool) *TaskDto {
+	if title == "" {
 		return nil
 	}
 
-	if strings.Compare(listID, "") == 0 {
+	if listID == "" {
+		return nil
+	}
+
+	if creatorID == "" {
 		return nil
 	}
 

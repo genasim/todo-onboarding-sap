@@ -142,3 +142,44 @@ func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) 
 	}
 	return lists, rows.Err()
 }
+
+func (r *TaskListRepo) AddUserToList(ctx context.Context, listId, userId string) error {
+	const query = `
+		INSERT INTO tasklist_users_join (user_id, list_id)
+		VALUES ($1, $2)
+		ON CONFLICT DO NOTHING;
+	`
+
+	_, err := r.pool.Exec(ctx, query, userId, listId)
+	return err
+}
+
+func (r *TaskListRepo) RemoveUserFromList(ctx context.Context, listID, userID string) error {
+	const query = "DELETE FROM tasklist_users_join WHERE list_id = $1 AND user_id = $2;"
+
+	_, err := r.pool.Exec(ctx, query, listID, userID)
+	return err
+}
+
+func (r *TaskListRepo) GetListUsers(ctx context.Context, listId string) ([]models.User, error) {
+	const query = `
+		SELECT u.id, u.email, u.name FROM tasklist_users_join
+		JOIN users AS u ON tasklist_users_join.user_id = u.id
+		WHERE list_id = $1;
+	`
+
+	rows, err := r.pool.Query(ctx, query, listId)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []models.User
+	for rows.Next() {
+		var user models.User
+		if err := rows.Scan(&user.ID, &user.Email, &user.Name); err == nil {
+			users = append(users, user)
+		}
+	}
+	return users, rows.Err()
+}

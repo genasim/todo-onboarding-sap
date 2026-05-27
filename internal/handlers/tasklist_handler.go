@@ -7,11 +7,15 @@ import (
 )
 
 type TaskListHandler struct {
-	svc *services.TaskListService
+	svc         *services.TaskListService
+	taskService *services.TaskService
 }
 
-func NewTaskListHandler(svc *services.TaskListService) *TaskListHandler {
-	return &TaskListHandler{svc: svc}
+func NewTaskListHandler(taskListService *services.TaskListService, taskService *services.TaskService) *TaskListHandler {
+	return &TaskListHandler{
+		svc:         taskListService,
+		taskService: taskService,
+	}
 }
 
 func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
@@ -63,21 +67,84 @@ func (h *TaskListHandler) DeleteTaskList(w http.ResponseWriter, r *http.Request)
 	respondWithJSON(w, http.StatusOK, map[string]string{"deleted_tasklist": deletedId, "message": "Task list deleted successfully"})
 }
 
-func (h *TaskListHandler) AddMember(w http.ResponseWriter, r *http.Request) {
-	//requesterEmail := getRequesterEmail(r)
-	//listID := r.PathValue("id")
-
+func (h *TaskListHandler) AddMemberToList(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
 	var req AddMemberRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondWithError(w, http.StatusBadRequest, "Invalid request payload")
 		return
 	}
 
-	//err := h.svc.AddMember(r.Context(), listID, requesterEmail, req.Email)
-	//if err != nil {
-	//	respondWithError(w, http.StatusForbidden, err.Error())
-	//	return
-	//}
+	err := h.svc.AddMember(r.Context(), listID, req.Email)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 
 	respondWithJSON(w, http.StatusOK, map[string]string{"message": "Member added successfully"})
+}
+
+func (h *TaskListHandler) GetTasksForList(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
+	tasks, err := h.taskService.GetTasksForList(r.Context(), listID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, tasks)
+}
+
+func (h *TaskListHandler) AddTaskToList(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
+
+	var req struct {
+		TaskId string `json:"task_id"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		respondWithError(w, http.StatusBadRequest, "Invalid request payload")
+		return
+	}
+
+	err := h.taskService.AddTaskToList(r.Context(), listID, req.Title, req.Description)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	respondWithJSON(w, http.StatusCreated, "")
+}
+
+func (h *TaskListHandler) RemoveTaskFromList(w http.ResponseWriter, r *http.Request) {
+	taskID := r.PathValue("taskId")
+
+	err := h.taskService.RemoveTaskFromList(r.Context(), taskID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, map[string]string{"message": "Task removed successfully"})
+}
+
+func (h *TaskListHandler) GetListMembers(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
+	members, err := h.svc.GetListUsers(r.Context(), listID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, members)
+}
+
+func (h *TaskListHandler) RemoveMemberFromList(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
+	userID := r.PathValue("userId")
+
+	err := h.svc.RemoveMemberFromList(r.Context(), listID, userID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, map[string]string{"message": "Member removed successfully"})
 }
