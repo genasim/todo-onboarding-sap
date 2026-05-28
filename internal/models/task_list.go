@@ -1,36 +1,30 @@
 package models
 
-import (
-	"strings"
-
-	"github.com/google/uuid"
-)
-
-type TaskList struct {
-	ID           string   `json:"id"`
-	Name         string   `json:"name"`
-	OwnerEmail   string   `json:"owner_email"`   // The creator (User.Email)
-	MemberEmails []string `json:"member_emails"` // List of users allowed to read/modify
+type TaskListDto struct {
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	OwnerID     string   `json:"owner_id"`
+	MemberIDs   []string `json:"member_ids"`
 }
 
-func NewTaskList(name, ownerEmail string, memberEmails []string) *TaskList {
-	if strings.Compare(name, "") == 0 {
+type TaskList struct {
+	ID          string `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	OwnerID     string `json:"owner_id"`
+	Members     []User `json:"members"`
+	Tasks       []Task `json:"tasks"`
+}
+
+func NewTaskListDto(title, description, ownerId string) *TaskListDto {
+	if title == "" || ownerId == "" || description == "" {
 		return nil
 	}
 
-	if strings.Compare(ownerEmail, "") == 0 {
-		return nil
-	}
-
-	if memberEmails == nil {
-		return nil
-	}
-
-	id := uuid.New().String()
-	return &TaskList{
-		ID:           id,
-		Name:         name,
-		OwnerEmail:   ownerEmail,
-		MemberEmails: memberEmails,
+	return &TaskListDto{
+		Title:       title,
+		Description: description,
+		OwnerID:     ownerId,
+		MemberIDs:   []string{},
 	}
 }

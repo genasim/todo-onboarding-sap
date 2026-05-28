@@ -2,10 +2,10 @@ package repository
 
 import "context"
 
-type Repository[T any] interface {
-	Create(ctx context.Context, entity *T) error
-	GetByID(ctx context.Context, id string) (*T, error)
+type Repository[Dto any, T any] interface {
+	Create(ctx context.Context, dto Dto) (entity *T, err error)
+	FetchByID(ctx context.Context, id string) (entity *T, err error)
+	FetchAll(ctx context.Context) ([]T, error)
 	Update(ctx context.Context, entity *T) error
-	Delete(ctx context.Context, id string) error
-	ListAll(ctx context.Context) ([]*T, error)
+	Delete(ctx context.Context, id string) (deleted string, err error)
 }

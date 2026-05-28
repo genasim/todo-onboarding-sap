@@ -1,52 +1,86 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
 	"strconv"
+	"todo-sap-onboarding/internal/config"
+	"todo-sap-onboarding/internal/config/db"
 	"todo-sap-onboarding/internal/handlers"
 	"todo-sap-onboarding/internal/middleware"
-	"todo-sap-onboarding/internal/repository/memory"
+	"todo-sap-onboarding/internal/repository/database"
 	"todo-sap-onboarding/internal/services"
 )
 
 func main() {
-	userRepo := memory.NewUserRepo()
-	taskListRepo := memory.NewTaskListRepo()
-	taskRepo := memory.NewTaskRepo()
+	envConfig := config.LoadEnvVars()
 
-	listSvc := services.NewTaskListService(taskListRepo, userRepo)
-	taskSvc := services.NewTaskService(taskRepo, taskListRepo, userRepo)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
-	listHandler := handlers.NewTaskListHandler(listSvc)
-	taskHandler := handlers.NewTaskHandler(taskSvc)
+	pool, err := db.Connect(ctx, envConfig)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer pool.Close()
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("POST /api/lists", listHandler.CreateList)
-	mux.HandleFunc("GET /api/lists/{id}", listHandler.GetList)
-	mux.HandleFunc("POST /api/lists/{id}/members", listHandler.AddMember)
-	mux.HandleFunc("POST /api/lists/{id}/tasks", taskHandler.CreateTask)
+	userRepo := database.NewUserRepo(pool)
+	userService := services.NewUserService(userRepo)
+	userHandler := handlers.NewUserHandler(userService)
+
+	taskRepo := database.NewTaskRepository(pool)
+	taskService := services.NewTaskService(taskRepo)
+	taskHandler := handlers.NewTaskHandler(taskService)
+
+	listRepo := database.NewTaskListRepo(pool)
+	listService := services.NewTaskListService(listRepo)
+	listHandler := handlers.NewTaskListHandler(listService, taskService)
+
+	mux.HandleFunc("GET /api/tasklists/", listHandler.GetAllLists)
+	mux.HandleFunc("POST /api/tasklists/", listHandler.CreateList)
+	mux.HandleFunc("GET /api/tasklists/{id}/", listHandler.GetList)
+	mux.HandleFunc("DELETE /api/tasklists/{id}/", listHandler.DeleteTaskList)
+
+	mux.HandleFunc("GET /api/tasklists/{listId}/members/", listHandler.GetListMembers)
+	mux.HandleFunc("POST /api/tasklists/{listId}/members/", listHandler.AddMemberToList)
+	mux.HandleFunc("DELETE /api/tasklists/{listId}/members/{userId}/", listHandler.RemoveMemberFromList)
+
+	mux.HandleFunc("GET /api/users/", userHandler.GetAllUsers)
+	mux.HandleFunc("GET /api/users/{id}/", userHandler.GetUser)
+	mux.HandleFunc("POST /api/users/", userHandler.CreateUser)
+	mux.HandleFunc("DELETE /api/users/{id}/", userHandler.DeleteUser)
+	mux.HandleFunc("PUT /api/users/{id}/", userHandler.UpdateUser)
+
+	mux.HandleFunc("POST /api/tasklists/{listId}/tasks/", taskHandler.CreateTask)
+	mux.HandleFunc("GET /api/tasks/", taskHandler.GetTasks)
+	mux.HandleFunc("GET /api/tasklists/{listId}/tasks/", taskHandler.GetTasksForList)
+	mux.HandleFunc("GET /api/tasks/{id}/", taskHandler.GetTask)
+	mux.HandleFunc("PUT /api/tasks/{id}/", taskHandler.UpdateTask)
+	mux.HandleFunc("DELETE /api/tasks/{id}/", taskHandler.DeleteTask)
 
 	httpRouter := middleware.With(mux, middleware.Logger, middleware.GithubAuth)
 
-	const PORT = 8000
 	errChan := make(chan error)
 	ready := make(chan struct{})
 
 	go func() {
 		fmt.Print("Server is starting ... ")
 		close(ready)
-		errChan <- http.ListenAndServe("localhost:"+strconv.Itoa(PORT), httpRouter)
+		errChan <- http.ListenAndServe(
+			"0.0.0.0:"+strconv.Itoa(envConfig.Port), httpRouter,
+		)
 	}()
 
 	<-ready
 	fmt.Println("done!")
 	fmt.Printf(`|===========================================|
-|	Http server is listening on port %d   |
+|   Http server is listening on port %d
 |===========================================|
-`, PORT)
+`, envConfig.Port)
 	if err := <-errChan; err != nil {
 		log.Fatal(err)
 	}

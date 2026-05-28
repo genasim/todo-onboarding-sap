@@ -1,7 +1,6 @@
 package memory
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"sync"
@@ -17,7 +16,7 @@ func NewTaskRepo() *TaskRepo {
 	return &TaskRepo{tasks: make(map[string]models.Task)}
 }
 
-func (r *TaskRepo) Create(ctx context.Context, task models.Task) error {
+func (r *TaskRepo) Create(task models.Task) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -25,7 +24,7 @@ func (r *TaskRepo) Create(ctx context.Context, task models.Task) error {
 	return nil
 }
 
-func (r *TaskRepo) GetByID(ctx context.Context, id string) (models.Task, error) {
+func (r *TaskRepo) GetByID(id string) (models.Task, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -36,7 +35,7 @@ func (r *TaskRepo) GetByID(ctx context.Context, id string) (models.Task, error) 
 	return t, nil
 }
 
-func (r *TaskRepo) Update(ctx context.Context, task models.Task) error {
+func (r *TaskRepo) Update(task models.Task) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -47,7 +46,7 @@ func (r *TaskRepo) Update(ctx context.Context, task models.Task) error {
 	return nil
 }
 
-func (r *TaskRepo) Delete(ctx context.Context, id string) error {
+func (r *TaskRepo) Delete(id string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -59,7 +58,7 @@ func (r *TaskRepo) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
-func (r *TaskRepo) ListAll(ctx context.Context) ([]*models.Task, error) {
+func (r *TaskRepo) ListAll() ([]*models.Task, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
@@ -71,7 +70,7 @@ func (r *TaskRepo) ListAll(ctx context.Context) ([]*models.Task, error) {
 	return results, nil
 }
 
-func (r *TaskRepo) GetByListID(ctx context.Context, listID string) []models.Task {
+func (r *TaskRepo) GetByListID(listID string) []models.Task {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 

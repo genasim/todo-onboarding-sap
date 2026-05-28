@@ -7,11 +7,15 @@ import (
 )
 
 type TaskListHandler struct {
-	svc *services.TaskListService
+	svc         *services.TaskListService
+	taskService *services.TaskService
 }
 
-func NewTaskListHandler(svc *services.TaskListService) *TaskListHandler {
-	return &TaskListHandler{svc: svc}
+func NewTaskListHandler(taskListService *services.TaskListService, taskService *services.TaskService) *TaskListHandler {
+	return &TaskListHandler{
+		svc:         taskListService,
+		taskService: taskService,
+	}
 }
 
 func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
@@ -21,7 +25,7 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	list, err := h.svc.CreateList(r.Context(), req.Name, "john@example.com")
+	list, err := h.svc.CreateList(r.Context(), req.Title, req.Description, req.OwnerID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -31,33 +35,84 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TaskListHandler) GetList(w http.ResponseWriter, r *http.Request) {
-	requesterEmail := getRequesterEmail(r)
 	listID := r.PathValue("id")
 
-	list, err := h.svc.GetList(r.Context(), listID, requesterEmail)
+	list, err := h.svc.GetList(r.Context(), listID)
 	if err != nil {
-		respondWithError(w, http.StatusForbidden, err.Error())
+		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
 	respondWithJSON(w, http.StatusOK, list)
 }
 
-func (h *TaskListHandler) AddMember(w http.ResponseWriter, r *http.Request) {
-	requesterEmail := getRequesterEmail(r)
+func (h *TaskListHandler) GetAllLists(w http.ResponseWriter, r *http.Request) {
+	lists, err := h.svc.GetLists(r.Context())
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, lists)
+}
+
+func (h *TaskListHandler) DeleteTaskList(w http.ResponseWriter, r *http.Request) {
 	listID := r.PathValue("id")
 
+	deletedId, err := h.svc.DeleteList(r.Context(), listID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, map[string]string{"deleted_tasklist": deletedId, "message": "Task list deleted successfully"})
+}
+
+func (h *TaskListHandler) AddMemberToList(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
 	var req AddMemberRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondWithError(w, http.StatusBadRequest, "Invalid request payload")
 		return
 	}
 
-	err := h.svc.AddMember(r.Context(), listID, requesterEmail, req.Email)
+	err := h.svc.AddMember(r.Context(), listID, req.UserId)
 	if err != nil {
-		respondWithError(w, http.StatusForbidden, err.Error())
+		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
 	respondWithJSON(w, http.StatusOK, map[string]string{"message": "Member added successfully"})
+}
+
+func (h *TaskListHandler) GetTasksForList(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
+	tasks, err := h.taskService.GetTasksForList(r.Context(), listID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, tasks)
+}
+
+func (h *TaskListHandler) GetListMembers(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
+	members, err := h.svc.GetListUsers(r.Context(), listID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, members)
+}
+
+func (h *TaskListHandler) RemoveMemberFromList(w http.ResponseWriter, r *http.Request) {
+	listID := r.PathValue("listId")
+	userID := r.PathValue("userId")
+
+	err := h.svc.RemoveUserFromList(r.Context(), listID, userID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	respondWithJSON(w, http.StatusOK, map[string]string{"message": "Member removed successfully"})
 }

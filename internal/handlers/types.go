@@ -1,11 +1,13 @@
 package handlers
 
 type CreateListRequest struct {
-	Name string `json:"name"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	OwnerID     string `json:"owner_id"`
 }
 
 type AddMemberRequest struct {
-	Email string `json:"email"`
+	UserId string `json:"user_id"`
 }
 
 type AddTaskRequest struct {

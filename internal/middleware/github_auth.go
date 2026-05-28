@@ -3,7 +3,6 @@ package middleware
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 )
@@ -57,9 +56,8 @@ func GithubAuth(next http.Handler) http.Handler {
 			http.Error(w, "Failed to parse GitHub user data", http.StatusInternalServerError)
 			return
 		}
-		fmt.Println(user)
 
-		ctx := context.WithValue(r.Context(), GitHubUserKey, user)
+		ctx := context.WithValue(r.Context(), GitHubUserKey, &user)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
