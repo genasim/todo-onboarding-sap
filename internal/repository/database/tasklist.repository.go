@@ -106,28 +106,78 @@ func (r *TaskListRepo) Delete(ctx context.Context, tasklistID string) (string, e
 }
 
 func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) {
-	const query = `
-		SELECT id, title, description, owner_id FROM task_lists;
-	`
-	rows, err := r.pool.Query(ctx, query)
+	const listsQuery = `SELECT id, title, description, owner_id FROM task_lists;`
+	rows, err := r.pool.Query(ctx, listsQuery)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to fetch task lists: %w", err)
 	}
 	defer rows.Close()
 
-	var lists []models.TaskList
+	listMap := make(map[string]*models.TaskList)
+	var listIDs []string
+
 	for rows.Next() {
 		var list models.TaskList
 		if err := rows.Scan(&list.ID, &list.Title, &list.Description, &list.OwnerID); err != nil {
-			return nil, err
+			return nil, fmt.Errorf("failed to scan task list: %w", err)
 		}
-		populatedList, err := r.populateTaskList(ctx, &list)
-		if err != nil {
-			return nil, err
-		}
-		lists = append(lists, *populatedList)
+		list.Members = []models.User{}
+		list.Tasks = []models.Task{}
+		listMap[list.ID] = &list
+		listIDs = append(listIDs, list.ID)
 	}
-	return lists, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	if len(listIDs) == 0 {
+		return []models.TaskList{}, nil
+	}
+
+	const membersQuery = `
+		SELECT u.id, u.email, u.name, j.list_id
+		FROM users u
+		JOIN tasklist_users_join j ON u.id = j.user_id
+		WHERE j.list_id = ANY($1);
+	`
+	memberRows, err := r.pool.Query(ctx, membersQuery, listIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch members for lists: %w", err)
+	}
+	defer memberRows.Close()
+
+	for memberRows.Next() {
+		var user models.User
+		var listID string
+		if err := memberRows.Scan(&user.ID, &user.Email, &user.Name, &listID); err == nil {
+			if list, ok := listMap[listID]; ok {
+				list.Members = append(list.Members, user)
+			}
+		}
+	}
+
+	const tasksQuery = `SELECT id, creator_id, list_id, title, description, is_completed FROM tasks WHERE list_id = ANY($1);`
+	taskRows, err := r.pool.Query(ctx, tasksQuery, listIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch tasks for lists: %w", err)
+	}
+	defer taskRows.Close()
+
+	for taskRows.Next() {
+		var task models.Task
+		if err := taskRows.Scan(&task.ID, &task.CreatorID, &task.ListID, &task.Title, &task.Description, &task.IsCompleted); err == nil {
+			if list, ok := listMap[task.ListID]; ok {
+				list.Tasks = append(list.Tasks, task)
+			}
+		}
+	}
+
+	finalLists := make([]models.TaskList, 0, len(listMap))
+	for _, id := range listIDs {
+		finalLists = append(finalLists, *listMap[id])
+	}
+
+	return finalLists, nil
 }
 
 func (r *TaskListRepo) AddUserToList(ctx context.Context, listId, userId string) error {
