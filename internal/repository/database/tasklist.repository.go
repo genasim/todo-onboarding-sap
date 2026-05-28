@@ -18,10 +18,10 @@ func NewTaskListRepo(pool *pgxpool.Pool) *TaskListRepo {
 	return &TaskListRepo{pool: pool}
 }
 
-func (r *TaskListRepo) Create(ctx context.Context, list models.TaskListDto) (*models.TaskList, error) {
+func (r *TaskListRepo) Create(ctx context.Context, listDto models.TaskListDto) (*models.TaskList, error) {
 	tx, err := r.pool.Begin(ctx)
 	if err != nil {
-		return &models.TaskList{}, fmt.Errorf("failed to begin transaction: %w", err)
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
 
@@ -32,37 +32,45 @@ func (r *TaskListRepo) Create(ctx context.Context, list models.TaskListDto) (*mo
 	`
 
 	var newListID string
-	err = tx.QueryRow(ctx, insertListQuery, list.OwnerID, list.Title, list.Description).Scan(&newListID)
+	err = tx.QueryRow(ctx, insertListQuery, listDto.OwnerID, listDto.Title, listDto.Description).Scan(&newListID)
 	if err != nil {
-		return &models.TaskList{}, fmt.Errorf("failed to insert task list: %w", err)
+		return nil, fmt.Errorf("failed to insert task list: %w", err)
 	}
 
-	if len(list.MemberIDs) > 0 {
-		const insertMemberQuery = `
+	const insertMemberQuery = `
 			INSERT INTO tasklist_users_join (list_id, user_id)
 			VALUES ($1, $2)
-			ON CONFLICT DO NOTHING;
-		`
+			ON CONFLICT DO NOTHING;`
+	batch := &pgx.Batch{}
+	batch.Queue(insertMemberQuery, newListID, listDto.OwnerID)
 
-		batch := &pgx.Batch{}
-		for _, memberID := range list.MemberIDs {
+	if len(listDto.MemberIDs) > 0 {
+		for _, memberID := range listDto.MemberIDs {
 			batch.Queue(insertMemberQuery, newListID, memberID)
 		}
-		br := tx.SendBatch(ctx, batch)
-		defer br.Close()
+	}
+	br := tx.SendBatch(ctx, batch)
+	if err = br.Close(); err != nil {
+		return nil, fmt.Errorf("failed on batch insert for members: %w", err)
 	}
 
-	if err := tx.Commit(ctx); err != nil {
-		return &models.TaskList{}, fmt.Errorf("failed to commit transaction: %w", err)
+	if err = tx.Commit(ctx); err != nil {
+		return nil, fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
-	return &models.TaskList{
+	members, err := r.GetListUsers(ctx, newListID)
+	if err != nil {
+		return nil, fmt.Errorf("task list created, but failed to fetch members: %w", err)
+	}
+	tasklist := models.TaskList{
 		ID:          newListID,
-		Title:       list.Title,
-		Description: list.Description,
-		OwnerID:     list.OwnerID,
-		Members:     []models.User{}, // Excluded from creation return to save an extra db join.
-	}, nil
+		Title:       listDto.Title,
+		Description: listDto.Description,
+		OwnerID:     listDto.OwnerID,
+		Members:     members,
+		Tasks:       []models.Task{}, // A new list has no tasks
+	}
+	return &tasklist, nil
 }
 
 func (r *TaskListRepo) FetchByID(ctx context.Context, id string) (*models.TaskList, error) {
@@ -72,9 +80,9 @@ func (r *TaskListRepo) FetchByID(ctx context.Context, id string) (*models.TaskLi
 	err := r.pool.QueryRow(ctx, query, id).Scan(&list.ID, &list.Title, &list.Description, &list.OwnerID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return &models.TaskList{}, fmt.Errorf("task list with ID %s not found", id)
+			return nil, fmt.Errorf("task list with ID %s not found", id)
 		}
-		return &models.TaskList{}, err
+		return nil, err
 	}
 
 	return r.populateTaskList(ctx, &list)
@@ -164,44 +172,40 @@ func (r *TaskListRepo) GetListUsers(ctx context.Context, listId string) ([]model
 	return users, rows.Err()
 }
 
-func (r *TaskListRepo) populateTaskList(ctx context.Context, list *models.TaskList) (*models.TaskList, error) {
-	const membersQuery = `
-		SELECT u.id, u.email, u.name 
-		FROM users u
-		JOIN tasklist_users_join j ON u.id = j.user_id
-		WHERE j.list_id = $1;
-	`
-	rows, err := r.pool.Query(ctx, membersQuery, list.ID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to fetch task list members: %w", err)
-	}
-	defer rows.Close()
-
-	list.Members = []models.User{}
-	for rows.Next() {
-		var u models.User
-		if err := rows.Scan(&u.ID, &u.Email, &u.Name); err == nil {
-			list.Members = append(list.Members, u)
-		}
-	}
-
+func (r *TaskListRepo) GetListTasks(ctx context.Context, listId string) ([]models.Task, error) {
 	const tasksQuery = `
 		SELECT id, creator_id, list_id, title, description, is_completed
 		FROM tasks AS t WHERE t.list_id = $1;
 	`
-	rows, err = r.pool.Query(ctx, tasksQuery, list.ID)
+	rows, err := r.pool.Query(ctx, tasksQuery, listId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch task list tasks: %w", err)
 	}
 	defer rows.Close()
 
-	list.Tasks = []models.Task{}
+	tasks := []models.Task{}
 	for rows.Next() {
 		var t models.Task
 		if err := rows.Scan(&t.ID, &t.CreatorID, &t.ListID, &t.Title, &t.Description, &t.IsCompleted); err == nil {
-			list.Tasks = append(list.Tasks, t)
+			tasks = append(tasks, t)
 		}
 	}
+
+	return tasks, nil
+}
+
+func (r *TaskListRepo) populateTaskList(ctx context.Context, list *models.TaskList) (*models.TaskList, error) {
+	tasks, err := r.GetListTasks(ctx, list.ID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch task list tasks: %w", err)
+	}
+	list.Tasks = tasks
+
+	members, err := r.GetListUsers(ctx, list.ID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch task list members: %w", err)
+	}
+	list.Members = members
 
 	return list, nil
 }
