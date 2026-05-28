@@ -13,6 +13,7 @@ type TaskList struct {
 	Description string `json:"description"`
 	OwnerID     string `json:"owner_id"`
 	Members     []User `json:"members"`
+	Tasks       []Task `json:"tasks"`
 }
 
 func NewTaskListDto(title, description, ownerId string) *TaskListDto {

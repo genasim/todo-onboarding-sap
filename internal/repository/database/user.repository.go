@@ -39,9 +39,7 @@ func (repo UserRepository) Create(ctx context.Context, dto models.UserDto) (*mod
 }
 
 func (repo UserRepository) FetchByID(ctx context.Context, id string) (*models.User, error) {
-	const query = `
-		SELECT id, name, email FROM users WHERE id = $1;
-	`
+	const query = "SELECT id, name, email FROM users WHERE id = $1;"
 
 	var user models.User
 	err := repo.pool.QueryRow(ctx, query, id).Scan(&user.ID, &user.Name, &user.Email)

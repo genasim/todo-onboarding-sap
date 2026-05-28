@@ -22,14 +22,14 @@ func NewTaskRepository(pool *pgxpool.Pool) *TaskRepository {
 
 func (repo *TaskRepository) Create(ctx context.Context, dto models.TaskDto) (*models.Task, error) {
 	const query = `
-		INSERT INTO tasks (id, list_id, title, description, is_completed) 
+		INSERT INTO tasks (list_id, creator_id, title, description, is_completed) 
 		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id, creator_id, list_id, title, description, is_completed
 	`
 
 	var task models.Task
 	err := repo.pool.QueryRow(ctx, query,
-		dto.CreatorID, dto.ListID, dto.Title, dto.Description, dto.IsCompleted).Scan(
+		dto.ListID, dto.CreatorID, dto.Title, dto.Description, dto.IsCompleted).Scan(
 		&task.ID, &task.CreatorID, &task.ListID, &task.Title, &task.Description, &task.IsCompleted,
 	)
 	if err != nil {
@@ -39,14 +39,11 @@ func (repo *TaskRepository) Create(ctx context.Context, dto models.TaskDto) (*mo
 }
 
 func (repo *TaskRepository) FetchByID(ctx context.Context, id string) (*models.Task, error) {
-	const query = `
-		SELECT id, creator_id, list_id, title, description, is_completed 
-		FROM tasks WHERE id = $1
-	`
+	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks WHERE id = $1;"
 
 	var task models.Task
 	err := repo.pool.QueryRow(ctx, query, id).Scan(
-		&task.ID, &task.ListID, &task.Title, &task.Description, &task.IsCompleted)
+		&task.ID, &task.ListID, &task.CreatorID, &task.Title, &task.Description, &task.IsCompleted)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, errors.New("task not found")
@@ -80,14 +77,27 @@ func (repo *TaskRepository) Delete(ctx context.Context, id string) (string, erro
 
 func (repo *TaskRepository) FetchAll(ctx context.Context) ([]models.Task, error) {
 	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks"
+	return repo.fetchTasks(ctx, query)
+}
 
-	rows, err := repo.pool.Query(ctx, query)
+func (repo *TaskRepository) FetchAllTasksForList(ctx context.Context, listId string) ([]models.Task, error) {
+	const query = "SELECT id, creator_id, title, description, is_completed FROM tasks WHERE list_id = $1"
+	return repo.fetchTasks(ctx, query, listId)
+}
+
+func (repo *TaskRepository) FetchAllTasksForUser(ctx context.Context, userId string) ([]models.Task, error) {
+	const query = "SELECT id, creator_id, title, description, is_completed FROM tasks WHERE creator_id = $1"
+	return repo.fetchTasks(ctx, query, userId)
+}
+
+func (repo *TaskRepository) fetchTasks(ctx context.Context, query string, args ...any) ([]models.Task, error) {
+	rows, err := repo.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	var tasks []models.Task
+	tasks := []models.Task{}
 	for rows.Next() {
 		var task models.Task
 		if err := rows.Scan(&task.ID, &task.ListID, &task.CreatorID, &task.Title, &task.Description, &task.IsCompleted); err != nil {
@@ -96,43 +106,10 @@ func (repo *TaskRepository) FetchAll(ctx context.Context) ([]models.Task, error)
 		tasks = append(tasks, task)
 	}
 
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, err
 	}
 
-	return tasks, nil
-}
-
-func (repo *TaskRepository) AddToList(ctx context.Context, taskId, listId string) error {
-	const query = "UPDATE tasks SET list_id = $1 WHERE id = $2"
-
-	_, err := repo.pool.Exec(ctx, query, listId, taskId)
-	return err
-}
-
-func (repo *TaskRepository) RemoveFromList(ctx context.Context, taskId string) error {
-	const query = "UPDATE tasks SET list_id = NULL WHERE id = $1"
-
-	_, err := repo.pool.Exec(ctx, query, taskId)
-	return err
-}
-
-func (repo *TaskRepository) FetchAllTasksForList(ctx context.Context, listId string) ([]models.Task, error) {
-	const query = "SELECT id, creator_id, title, description, is_completed FROM tasks WHERE list_id = $1"
-
-	rows, err := repo.pool.Query(ctx, query, listId)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var tasks []models.Task
-	for rows.Next() {
-		var task models.Task
-		task.ListID = listId
-		if err := rows.Scan(&task.ID, &task.CreatorID, &task.Title, &task.Description, &task.IsCompleted); err == nil {
-			tasks = append(tasks, task)
-		}
-	}
 	return tasks, rows.Err()
+
 }

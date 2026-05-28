@@ -45,10 +45,6 @@ func main() {
 	mux.HandleFunc("GET /api/tasklists/{id}/", listHandler.GetList)
 	mux.HandleFunc("DELETE /api/tasklists/{id}/", listHandler.DeleteTaskList)
 
-	mux.HandleFunc("GET /api/tasklists/{listId}/tasks/", listHandler.GetTasksForList)
-	mux.HandleFunc("POST /api/tasklists/{listId}/tasks/", listHandler.AddTaskToList)
-	mux.HandleFunc("DELETE /api/tasklists/{listId}/tasks/{taskId}/", listHandler.RemoveTaskFromList)
-
 	mux.HandleFunc("GET /api/tasklists/{listId}/members/", listHandler.GetListMembers)
 	mux.HandleFunc("POST /api/tasklists/{listId}/members/", listHandler.AddMemberToList)
 	mux.HandleFunc("DELETE /api/tasklists/{listId}/members/{userId}/", listHandler.RemoveMemberFromList)
@@ -59,13 +55,12 @@ func main() {
 	mux.HandleFunc("DELETE /api/users/{id}/", userHandler.DeleteUser)
 	mux.HandleFunc("PUT /api/users/{id}/", userHandler.UpdateUser)
 
+	mux.HandleFunc("POST /api/tasklists/{listId}/tasks/", taskHandler.CreateTask)
 	mux.HandleFunc("GET /api/tasks/", taskHandler.GetTasks)
+	mux.HandleFunc("GET /api/tasklists/{listId}/tasks/", taskHandler.GetTasksForList)
 	mux.HandleFunc("GET /api/tasks/{id}/", taskHandler.GetTask)
 	mux.HandleFunc("PUT /api/tasks/{id}/", taskHandler.UpdateTask)
 	mux.HandleFunc("DELETE /api/tasks/{id}/", taskHandler.DeleteTask)
-	mux.HandleFunc("POST /api/tasks/", taskHandler.CreateTask)
-
-	//mux.HandleFunc("POST /api/tasklists/{id}/tasks", taskHandler.CreateTask)
 
 	httpRouter := middleware.With(mux, middleware.Logger, middleware.GithubAuth)
 

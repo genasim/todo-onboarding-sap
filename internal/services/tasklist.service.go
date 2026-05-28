@@ -76,3 +76,13 @@ func (s *TaskListService) GetListUsers(ctx context.Context, listId string) ([]mo
 	}
 	return s.listRepo.GetListUsers(ctx, listId)
 }
+
+func (s *TaskListService) RemoveUserFromList(ctx context.Context, listID, userID string) error {
+	if listID == "" {
+		return errors.New("cannot remove user from task list with empty listId")
+	}
+	if userID == "" {
+		return errors.New("cannot remove user with empty userId from task list")
+	}
+	return s.listRepo.RemoveUserFromList(ctx, listID, userID)
+}

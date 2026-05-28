@@ -9,9 +9,8 @@ import (
 
 type taskRepository interface {
 	repository.Repository[models.TaskDto, models.Task]
-	AddToList(ctx context.Context, taskId, listId string) error
-	RemoveFromList(ctx context.Context, taskId string) error
 	FetchAllTasksForList(ctx context.Context, listId string) ([]models.Task, error)
+	FetchAllTasksForUser(ctx context.Context, userId string) ([]models.Task, error)
 }
 
 type TaskService struct {
@@ -57,26 +56,16 @@ func (s *TaskService) GetTasks(ctx context.Context) ([]models.Task, error) {
 	return s.taskRepo.FetchAll(ctx)
 }
 
-func (s *TaskService) AddTaskToList(ctx context.Context, taskId, listId string) error {
-	if taskId == "" {
-		return errors.New("could not add task to list: empty task ID")
-	}
-	if listId == "" {
-		return errors.New("could not add task to list: empty list ID")
-	}
-	return s.taskRepo.AddToList(ctx, taskId, listId)
-}
-
-func (s *TaskService) RemoveTaskFromList(ctx context.Context, taskId string) error {
-	if taskId == "" {
-		return errors.New("could not remove task from list: empty task ID")
-	}
-	return s.taskRepo.RemoveFromList(ctx, taskId)
-}
-
 func (s *TaskService) GetTasksForList(ctx context.Context, listId string) ([]models.Task, error) {
 	if listId == "" {
 		return nil, errors.New("could not get tasks for list: empty list ID")
 	}
 	return s.taskRepo.FetchAllTasksForList(ctx, listId)
+}
+
+func (s *TaskService) GetTasksForUser(ctx context.Context, userId string) ([]models.Task, error) {
+	if userId == "" {
+		return nil, errors.New("could not get tasks for user: empty user ID")
+	}
+	return s.taskRepo.FetchAllTasksForUser(ctx, userId)
 }

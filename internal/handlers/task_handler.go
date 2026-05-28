@@ -16,13 +16,18 @@ func NewTaskHandler(service *services.TaskService) *TaskHandler {
 }
 
 func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
-	var dto models.TaskDto
-	if err := json.NewDecoder(r.Body).Decode(&dto); err != nil {
+	var req struct {
+		Title       string `json:"title"`
+		CreatorID   string `json:"creator_id"`
+		Description string `json:"description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondWithError(w, http.StatusBadRequest, "Invalid request payload")
 		return
 	}
+	listID := r.PathValue("listId")
 
-	task, err := h.service.CreateTask(r.Context(), dto.Title, dto.ListID, dto.CreatorID, dto.Description)
+	task, err := h.service.CreateTask(r.Context(), req.Title, listID, req.CreatorID, req.Description)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -68,6 +73,16 @@ func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 
 func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 	tasks, err := h.service.GetTasks(r.Context())
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, tasks)
+}
+
+func (h *TaskHandler) GetTasksForList(w http.ResponseWriter, r *http.Request) {
+	listId := r.PathValue("listId")
+	tasks, err := h.service.GetTasksForList(r.Context(), listId)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
