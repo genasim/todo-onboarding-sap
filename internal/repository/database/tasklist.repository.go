@@ -39,8 +39,7 @@ func (r *TaskListRepo) Create(ctx context.Context, listDto models.TaskListDto) (
 
 	const insertMemberQuery = `
 			INSERT INTO tasklist_users_join (list_id, user_id)
-			VALUES ($1, $2)
-			ON CONFLICT DO NOTHING;`
+			VALUES ($1, $2)`
 	batch := &pgx.Batch{}
 	batch.Queue(insertMemberQuery, newListID, listDto.OwnerID)
 
@@ -134,9 +133,7 @@ func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) 
 func (r *TaskListRepo) AddUserToList(ctx context.Context, listId, userId string) error {
 	const query = `
 		INSERT INTO tasklist_users_join (user_id, list_id)
-		VALUES ($1, $2)
-		ON CONFLICT DO NOTHING;
-	`
+		VALUES ($1, $2)`
 
 	_, err := r.pool.Exec(ctx, query, userId, listId)
 	return err
@@ -158,11 +155,11 @@ func (r *TaskListRepo) GetListUsers(ctx context.Context, listId string) ([]model
 
 	rows, err := r.pool.Query(ctx, query, listId)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("failed to fetch task list users: %w", err)
 	}
 	defer rows.Close()
 
-	var users []models.User
+	users := []models.User{}
 	for rows.Next() {
 		var user models.User
 		if err := rows.Scan(&user.ID, &user.Email, &user.Name); err == nil {
@@ -191,7 +188,7 @@ func (r *TaskListRepo) GetListTasks(ctx context.Context, listId string) ([]model
 		}
 	}
 
-	return tasks, nil
+	return tasks, rows.Err()
 }
 
 func (r *TaskListRepo) populateTaskList(ctx context.Context, list *models.TaskList) (*models.TaskList, error) {

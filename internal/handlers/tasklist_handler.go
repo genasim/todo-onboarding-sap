@@ -75,7 +75,7 @@ func (h *TaskListHandler) AddMemberToList(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	err := h.svc.AddMember(r.Context(), listID, req.Email)
+	err := h.svc.AddMember(r.Context(), listID, req.UserId)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return

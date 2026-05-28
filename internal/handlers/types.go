@@ -7,7 +7,7 @@ type CreateListRequest struct {
 }
 
 type AddMemberRequest struct {
-	Email string `json:"email"`
+	UserId string `json:"user_id"`
 }
 
 type AddTaskRequest struct {
