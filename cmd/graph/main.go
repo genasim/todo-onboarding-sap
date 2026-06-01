@@ -1,10 +1,15 @@
 package main
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"os"
-	graph2 "todo-sap-onboarding/internal/graph"
+	"todo-sap-onboarding/internal/config"
+	"todo-sap-onboarding/internal/config/db"
+	"todo-sap-onboarding/internal/graph"
+	"todo-sap-onboarding/internal/repository/database"
+	"todo-sap-onboarding/internal/services"
 
 	"github.com/99designs/gqlgen/graphql/handler"
 	"github.com/99designs/gqlgen/graphql/handler/extension"
@@ -22,7 +27,30 @@ func main() {
 		port = defaultPort
 	}
 
-	srv := handler.New(graph2.NewExecutableSchema(graph2.Config{Resolvers: &graph2.Resolver{}}))
+	envConfig := config.LoadEnvVars()
+	ctx := context.Background()
+
+	pool, err := db.Connect(ctx, envConfig)
+	if err != nil {
+		log.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer pool.Close()
+
+	userRepo := database.NewUserRepo(pool)
+	userService := services.NewUserService(userRepo)
+
+	taskRepo := database.NewTaskRepository(pool)
+	taskService := services.NewTaskService(taskRepo)
+
+	listRepo := database.NewTaskListRepo(pool)
+	listService := services.NewTaskListService(listRepo)
+
+	resolver := &graph.Resolver{}
+	resolver.SetTaskService(taskService)
+	resolver.SetTasklistService(listService)
+	resolver.SetUserService(userService)
+
+	srv := handler.New(graph.NewExecutableSchema(graph.Config{Resolvers: resolver}))
 
 	srv.AddTransport(transport.Options{})
 	srv.AddTransport(transport.GET{})
