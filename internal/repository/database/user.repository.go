@@ -30,11 +30,9 @@ func (repo UserRepository) Create(ctx context.Context, dto models.UserDto) (*mod
 	}
 
 	return &models.User{
-		UserDto: models.UserDto{
-			Email: dto.Email,
-			Name:  dto.Name,
-		},
-		ID: id,
+		Email: dto.Email,
+		Name:  dto.Name,
+		ID:    id,
 	}, nil
 }
 

@@ -3,7 +3,7 @@ LABEL authors="I777370"
 
 WORKDIR /src
 
-COPY . .
+COPY .. .
 
 RUN go build "./cmd/server/main.go"
 

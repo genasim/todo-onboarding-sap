@@ -3,7 +3,7 @@ services:
   todo-server:
     build:
       context: ..
-      dockerfile: ./Dockerfile
+      dockerfile: Dockerfile-httpserver
     env_file:
       - .env
     ports:

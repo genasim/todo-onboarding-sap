@@ -11,8 +11,12 @@ type TaskDto struct {
 }
 
 type Task struct {
-	TaskDto
-	ID string `json:"id"`
+	ListID      string `json:"list_id"`
+	CreatorID   string `json:"creator_id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	IsCompleted bool   `json:"is_completed"`
+	ID          string `json:"id"`
 }
 
 func NewTaskDto(listID, creatorID, title, description string, isCompleted bool) *TaskDto {
@@ -37,10 +41,7 @@ func NewTaskDto(listID, creatorID, title, description string, isCompleted bool) 
 	}
 }
 
-func TaskToGraphql(task *Task) model.Task {
-	if task == nil {
-		return model.Task{}
-	}
+func TaskToGraphql(task Task) model.Task {
 	var description *string = nil
 	if task.Description == "" {
 		description = &task.Description

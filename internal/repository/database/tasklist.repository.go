@@ -97,16 +97,17 @@ func (r *TaskListRepo) Update(ctx context.Context, list *models.TaskList) error 
 }
 
 func (r *TaskListRepo) Delete(ctx context.Context, tasklistID string) (string, error) {
-	const query = `
-		DELETE FROM task_lists WHERE id = $1;
-	`
+	const query = "DELETE FROM task_lists WHERE id = $1;"
 
 	_, err := r.pool.Exec(ctx, query, tasklistID)
-	return tasklistID, err
+	if err != nil {
+		return "", fmt.Errorf("failed to delete task list: %w", err)
+	}
+	return tasklistID, nil
 }
 
 func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) {
-	const listsQuery = `SELECT id, title, description, owner_id FROM task_lists;`
+	const listsQuery = "SELECT id, title, description, owner_id FROM task_lists;"
 	rows, err := r.pool.Query(ctx, listsQuery)
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch task lists: %w", err)
