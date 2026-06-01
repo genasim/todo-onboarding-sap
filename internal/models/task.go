@@ -43,7 +43,7 @@ func NewTaskDto(listID, creatorID, title, description string, isCompleted bool) 
 
 func TaskToGraphql(task Task) model.Task {
 	var description *string = nil
-	if task.Description == "" {
+	if task.Description != "" {
 		description = &task.Description
 	}
 	return model.Task{
