@@ -1,5 +1,7 @@
 package models
 
+import "todo-sap-onboarding/internal/graph/model"
+
 type TaskListDto struct {
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
@@ -26,5 +28,18 @@ func NewTaskListDto(title, description, ownerId string) *TaskListDto {
 		Description: description,
 		OwnerID:     ownerId,
 		MemberIDs:   []string{},
+	}
+}
+
+func NewTaskListDtoFromGraphql(input model.TasklistInput) *TaskListDto {
+	var description string
+	if input.Description != nil {
+		description = *input.Description
+	}
+	return &TaskListDto{
+		Title:       input.Title,
+		Description: description,
+		OwnerID:     input.OwnerID,
+		MemberIDs:   input.Members,
 	}
 }

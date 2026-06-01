@@ -5,6 +5,7 @@ go 1.26.2
 require (
 	github.com/99designs/gqlgen v0.17.90
 	github.com/jackc/pgx/v5 v5.9.2
+	github.com/samber/lo v1.53.0
 	github.com/vektah/gqlparser/v2 v2.5.33
 )
 

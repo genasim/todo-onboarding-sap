@@ -1,5 +1,7 @@
 package models
 
+import "todo-sap-onboarding/internal/graph/model"
+
 type TaskDto struct {
 	ListID      string `json:"list_id"`
 	CreatorID   string `json:"creator_id"`
@@ -32,5 +34,23 @@ func NewTaskDto(listID, creatorID, title, description string, isCompleted bool) 
 		Title:       title,
 		Description: description,
 		IsCompleted: isCompleted,
+	}
+}
+
+func TaskToGraphql(task *Task) model.Task {
+	if task == nil {
+		return model.Task{}
+	}
+	var description *string = nil
+	if task.Description == "" {
+		description = &task.Description
+	}
+	return model.Task{
+		ID:          task.ID,
+		ListID:      task.ListID,
+		CreatorID:   task.CreatorID,
+		Title:       task.Title,
+		Description: description,
+		IsCompleted: task.IsCompleted,
 	}
 }
