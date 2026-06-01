@@ -27,7 +27,7 @@ func main() {
 		port = defaultPort
 	}
 
-	envConfig := config.LoadEnvVars()
+	envConfig := config.LoadEnvVars("TODO_SERVER_GRAPHQL_PORT")
 	ctx := context.Background()
 
 	pool, err := db.Connect(ctx, envConfig)

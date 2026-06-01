@@ -15,9 +15,9 @@ type Config struct {
 	DBName     string
 }
 
-func LoadEnvVars() *Config {
+func LoadEnvVars(portEnv string) *Config {
 	var PORT = 3333
-	if envPort, err := strconv.Atoi(getEnv("TODO_SERVER_PORT", "3333")); err != nil {
+	if envPort, err := strconv.Atoi(getEnv(portEnv, "3333")); err != nil {
 		fmt.Println("TODO_SERVER_PORT env variable present but could not convert to number")
 	} else {
 		PORT = envPort

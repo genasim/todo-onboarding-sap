@@ -15,7 +15,7 @@ import (
 )
 
 func main() {
-	envConfig := config.LoadEnvVars()
+	envConfig := config.LoadEnvVars("TODO_SERVER_HTTP_PORT")
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
