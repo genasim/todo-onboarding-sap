@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS tasks
     creator_id   UUID REFERENCES users (id) ON DELETE CASCADE      NOT NULL,
     title        VARCHAR(100)                                      NOT NULL,
     description  TEXT,
-    is_completed BOOLEAN          DEFAULT FALSE
+    is_completed BOOLEAN          DEFAULT FALSE                    NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS tasklist_users_join

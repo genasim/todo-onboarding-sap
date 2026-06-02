@@ -61,8 +61,9 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 	}
 
 	user := models.User{
-		UserDto: userDto,
-		ID:      id,
+		Email: userDto.Email,
+		Name:  userDto.Name,
+		ID:    id,
 	}
 	if err := h.service.UpdateUser(r.Context(), user); err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())

@@ -1,0 +1,78 @@
+type Task {
+    id: ID!
+    listId: String!
+    creatorId: String!
+    title: String!
+    description: String
+    isCompleted: Boolean!
+}
+
+type User {
+    id: ID!
+    email: String!
+    name: String!
+}
+
+type Tasklist {
+    id: ID!
+    ownerId: String!
+    title: String!
+    description: String
+    members: [User!]!
+    tasks: [Task!]!
+}
+
+input UserInput {
+    email: String!
+    name: String!
+}
+
+input UpdateTaskInput {
+    listId: String!
+    creatorId: String!
+    title: String!
+    description: String
+    isCompleted: Boolean!
+}
+
+input CreateTaskInput {
+    listId: String!
+    creatorId: String!
+    title: String!
+    description: String
+}
+
+input TasklistInput {
+    ownerId: String!
+    title: String!
+    description: String
+    members: [String!]
+}
+
+type Query {
+    task(id: ID!): Task
+    tasks: [Task!]!
+    tasksForList(listId: ID!): [Task!]!
+
+    user(id: ID!): User
+    users: [User!]!
+
+    tasklist(id: ID!): Tasklist
+    tasklists: [Tasklist!]!
+    listMembers(listId: ID!): [User!]!
+}
+
+type Mutation {
+    createTasklist(input: TasklistInput!): Tasklist!
+    deleteTasklist(id: ID!): ID!
+    addMemberToList(listId: ID!, userId: ID!): Boolean!
+    removeMemberFromList(listId: ID!, userId: ID!): Boolean!
+
+    createUser(input: UserInput!): User!
+    deleteUser(id: ID!): ID!
+    updateUser(id: ID!, input: UserInput!): Boolean!
+
+    createTask(input: CreateTaskInput!): Task!
+    updateTask(id: ID!, input: UpdateTaskInput!): Boolean!
+    deleteTask(id: ID!): ID!
+}

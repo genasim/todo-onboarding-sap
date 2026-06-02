@@ -81,12 +81,12 @@ func (repo *TaskRepository) FetchAll(ctx context.Context) ([]models.Task, error)
 }
 
 func (repo *TaskRepository) FetchAllTasksForList(ctx context.Context, listId string) ([]models.Task, error) {
-	const query = "SELECT id, creator_id, title, description, is_completed FROM tasks WHERE list_id = $1"
+	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks WHERE list_id = $1"
 	return repo.fetchTasks(ctx, query, listId)
 }
 
 func (repo *TaskRepository) FetchAllTasksForUser(ctx context.Context, userId string) ([]models.Task, error) {
-	const query = "SELECT id, creator_id, title, description, is_completed FROM tasks WHERE creator_id = $1"
+	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks WHERE creator_id = $1"
 	return repo.fetchTasks(ctx, query, userId)
 }
 

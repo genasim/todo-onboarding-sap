@@ -1,13 +1,16 @@
 package models
 
+import "todo-sap-onboarding/internal/graph/model"
+
 type UserDto struct {
 	Email string `json:"email"`
 	Name  string `json:"name"`
 }
 
 type User struct {
-	UserDto
-	ID string `json:"id"`
+	Email string `json:"email"`
+	Name  string `json:"name"`
+	ID    string `json:"id"`
 }
 
 func NewUserDto(email, name string) *UserDto {
@@ -22,5 +25,13 @@ func NewUserDto(email, name string) *UserDto {
 	return &UserDto{
 		Email: email,
 		Name:  name,
+	}
+}
+
+func UserToGraphql(user User) model.User {
+	return model.User{
+		ID:    user.ID,
+		Email: user.Email,
+		Name:  user.Name,
 	}
 }
