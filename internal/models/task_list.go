@@ -23,7 +23,7 @@ type TaskList struct {
 }
 
 func NewTaskListDto(title, description, ownerId string) *TaskListDto {
-	if title == "" || ownerId == "" || description == "" {
+	if title == "" || ownerId == "" {
 		return nil
 	}
 

@@ -7,17 +7,17 @@ import (
 	"todo-sap-onboarding/internal/repository"
 )
 
-type taskRepository interface {
+type TaskRepository interface {
 	repository.Repository[models.TaskDto, models.Task]
 	FetchAllTasksForList(ctx context.Context, listId string) ([]models.Task, error)
 	FetchAllTasksForUser(ctx context.Context, userId string) ([]models.Task, error)
 }
 
 type TaskService struct {
-	taskRepo taskRepository
+	taskRepo TaskRepository
 }
 
-func NewTaskService(taskRepo taskRepository) *TaskService {
+func NewTaskService(taskRepo TaskRepository) *TaskService {
 	return &TaskService{
 		taskRepo: taskRepo,
 	}

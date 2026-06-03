@@ -7,7 +7,7 @@ import (
 	"todo-sap-onboarding/internal/repository"
 )
 
-type tasklistRepository interface {
+type TasklistRepository interface {
 	repository.Repository[models.TaskListDto, models.TaskList]
 	AddUserToList(ctx context.Context, listId, userId string) error
 	RemoveUserFromList(ctx context.Context, listID, userID string) error
@@ -15,10 +15,10 @@ type tasklistRepository interface {
 }
 
 type TaskListService struct {
-	listRepo tasklistRepository
+	listRepo TasklistRepository
 }
 
-func NewTaskListService(lr tasklistRepository) *TaskListService {
+func NewTaskListService(lr TasklistRepository) *TaskListService {
 	return &TaskListService{
 		listRepo: lr,
 	}
@@ -75,14 +75,4 @@ func (s *TaskListService) GetListUsers(ctx context.Context, listId string) ([]mo
 		return nil, errors.New("could not get list users: empty list ID")
 	}
 	return s.listRepo.GetListUsers(ctx, listId)
-}
-
-func (s *TaskListService) RemoveUserFromList(ctx context.Context, listID, userID string) error {
-	if listID == "" {
-		return errors.New("cannot remove user from task list with empty listId")
-	}
-	if userID == "" {
-		return errors.New("cannot remove user with empty userId from task list")
-	}
-	return s.listRepo.RemoveUserFromList(ctx, listID, userID)
 }

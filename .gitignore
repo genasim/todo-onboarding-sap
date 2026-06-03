@@ -29,3 +29,6 @@ internal/graph/**/*
 !internal/graph/resolver.go
 !internal/graph/schema.resolvers.go
 !internal/graph/schema.graphqls
+
+# Test-related mocks of interfaces, auto-generated with mockery
+internal/mocks/**/*

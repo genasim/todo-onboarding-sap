@@ -108,7 +108,7 @@ func (h *TaskListHandler) RemoveMemberFromList(w http.ResponseWriter, r *http.Re
 	listID := r.PathValue("listId")
 	userID := r.PathValue("userId")
 
-	err := h.svc.RemoveUserFromList(r.Context(), listID, userID)
+	err := h.svc.RemoveMember(r.Context(), listID, userID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
