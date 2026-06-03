@@ -7,11 +7,11 @@ import (
 )
 
 type TaskListHandler struct {
-	svc         *services.TaskListService
-	taskService *services.TaskService
+	svc         services.TaskListService
+	taskService services.TaskService
 }
 
-func NewTaskListHandler(taskListService *services.TaskListService, taskService *services.TaskService) *TaskListHandler {
+func NewTaskListHandler(taskListService services.TaskListService, taskService services.TaskService) *TaskListHandler {
 	return &TaskListHandler{
 		svc:         taskListService,
 		taskService: taskService,

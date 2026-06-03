@@ -8,10 +8,10 @@ import (
 )
 
 type TaskHandler struct {
-	service *services.TaskService
+	service services.TaskService
 }
 
-func NewTaskHandler(service *services.TaskService) *TaskHandler {
+func NewTaskHandler(service services.TaskService) *TaskHandler {
 	return &TaskHandler{service: service}
 }
 
