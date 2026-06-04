@@ -21,7 +21,7 @@ type TaskListService interface {
 	DeleteList(ctx context.Context, listID string) (string, error)
 	AddMember(ctx context.Context, listID, userId string) error
 	RemoveMember(ctx context.Context, listID, userId string) error
-	GetListUsers(ctx context.Context, listId string) ([]models.User, error)
+	GetListMembers(ctx context.Context, listId string) ([]models.User, error)
 }
 
 type taskListService struct {
@@ -80,7 +80,7 @@ func (s *taskListService) RemoveMember(ctx context.Context, listID, userId strin
 	return s.listRepo.RemoveUserFromList(ctx, listID, userId)
 }
 
-func (s *taskListService) GetListUsers(ctx context.Context, listId string) ([]models.User, error) {
+func (s *taskListService) GetListMembers(ctx context.Context, listId string) ([]models.User, error) {
 	if listId == "" {
 		return nil, errors.New("could not get list users: empty list ID")
 	}

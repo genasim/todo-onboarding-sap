@@ -259,7 +259,7 @@ func TestTaskListService_GetListUsers(t *testing.T) {
 
 		mockRepo.On("GetListUsers", t.Context(), listID).Return(expectedUsers, nil).Once()
 
-		users, err := service.GetListUsers(t.Context(), listID)
+		users, err := service.GetListMembers(t.Context(), listID)
 
 		if assert.NoError(t, err) {
 			assert.Equal(t, expectedUsers, users)
@@ -272,7 +272,7 @@ func TestTaskListService_GetListUsers(t *testing.T) {
 		defer mockRepo.AssertExpectations(t)
 		service := services.NewTaskListService(mockRepo)
 
-		users, err := service.GetListUsers(t.Context(), "")
+		users, err := service.GetListMembers(t.Context(), "")
 
 		assert.Error(t, err)
 		assert.Nil(t, users)

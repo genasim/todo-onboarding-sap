@@ -26,7 +26,7 @@ func NewUserService(repo repository.Repository[models.UserDto, models.User]) Use
 }
 
 func (s *userService) CreateUser(ctx context.Context, name, email string) (*models.User, error) {
-	dto := models.NewUserDto(email, name)
+	dto := models.NewUserDto(name, email)
 	if dto == nil {
 		return nil, errors.New("could not create user dto: invalid input")
 	}

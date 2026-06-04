@@ -8,6 +8,7 @@ import (
 	"todo-sap-onboarding/internal/services"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 )
 
 func TestUserService_CreateUser(t *testing.T) {
@@ -19,7 +20,7 @@ func TestUserService_CreateUser(t *testing.T) {
 		userService := services.NewUserService(mockRepo)
 
 		const name, email = "John Doe", "john.doe@example.com"
-		userDto := *models.NewUserDto(email, name)
+		userDto := *models.NewUserDto(name, email)
 		expectedUser := &models.User{ID: "some-uuid", Name: name, Email: email}
 
 		mockRepo.On("Create", t.Context(), userDto).Return(expectedUser, nil).Once()
@@ -58,10 +59,10 @@ func TestUserService_CreateUser(t *testing.T) {
 		userService := services.NewUserService(mockRepo)
 
 		const name, email = "John Doe", "john.doe@example.com"
-		userDto := *models.NewUserDto(email, name)
+		userDto := models.NewUserDto(name, email)
 		repoError := errors.New("database error")
 
-		mockRepo.On("Create", t.Context(), userDto).Return(nil, repoError).Once()
+		mockRepo.On("Create", mock.Anything, *userDto).Return(nil, repoError).Once()
 
 		createdUser, err := userService.CreateUser(t.Context(), name, email)
 
