@@ -2,9 +2,11 @@ package database
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"todo-sap-onboarding/internal/models"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -42,6 +44,9 @@ func (repo UserRepository) FetchByID(ctx context.Context, id string) (*models.Us
 	var user models.User
 	err := repo.pool.QueryRow(ctx, query, id).Scan(&user.ID, &user.Name, &user.Email)
 	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, fmt.Errorf("could not find users with id %s: %w", id, err)
+		}
 		return nil, fmt.Errorf("failed to fetch user: %w", err)
 	}
 	return &user, nil

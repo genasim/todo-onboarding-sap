@@ -8,19 +8,15 @@ import (
 )
 
 type TaskHandler struct {
-	service *services.TaskService
+	service services.TaskService
 }
 
-func NewTaskHandler(service *services.TaskService) *TaskHandler {
+func NewTaskHandler(service services.TaskService) *TaskHandler {
 	return &TaskHandler{service: service}
 }
 
 func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Title       string `json:"title"`
-		CreatorID   string `json:"creator_id"`
-		Description string `json:"description"`
-	}
+	var req CreateTaskRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondWithError(w, http.StatusBadRequest, "Invalid request payload")
 		return
@@ -38,18 +34,15 @@ func (h *TaskHandler) CreateTask(w http.ResponseWriter, r *http.Request) {
 
 func (h *TaskHandler) GetTask(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	task, err := h.service.GetTask(r.Context(), id)
-	if err != nil {
-		respondWithError(w, http.StatusNotFound, err.Error())
-		return
-	}
-	respondWithJSON(w, http.StatusOK, task)
+	fetchById(w, func() (*models.Task, error) {
+		return h.service.GetTask(r.Context(), id)
+	})
 }
 
 func (h *TaskHandler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 	var task models.Task
 	if err := json.NewDecoder(r.Body).Decode(&task); err != nil {
-		respondWithError(w, http.StatusBadRequest, "Invalid request payload")
+		respondWithError(w, http.StatusUnprocessableEntity, "Invalid request payload")
 		return
 	}
 
@@ -63,21 +56,15 @@ func (h *TaskHandler) UpdateTask(w http.ResponseWriter, r *http.Request) {
 
 func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	deletedID, err := h.service.DeleteTask(r.Context(), id)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	respondWithJSON(w, http.StatusOK, map[string]string{"deleted_id": deletedID})
+	deleteById(w, func() (string, error) {
+		return h.service.DeleteTask(r.Context(), id)
+	}, "Task deleted successfully")
 }
 
 func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
-	tasks, err := h.service.GetTasks(r.Context())
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	respondWithJSON(w, http.StatusOK, tasks)
+	fetchAll(w, func() ([]models.Task, error) {
+		return h.service.GetTasks(r.Context())
+	})
 }
 
 func (h *TaskHandler) GetTasksForList(w http.ResponseWriter, r *http.Request) {

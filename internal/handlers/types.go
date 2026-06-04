@@ -6,6 +6,12 @@ type CreateListRequest struct {
 	OwnerID     string `json:"owner_id"`
 }
 
+type CreateTaskRequest struct {
+	Title       string `json:"title"`
+	CreatorID   string `json:"creator_id"`
+	Description string `json:"description"`
+}
+
 type AddMemberRequest struct {
 	UserId string `json:"user_id"`
 }

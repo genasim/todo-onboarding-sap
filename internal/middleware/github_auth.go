@@ -12,9 +12,9 @@ type contextKey string
 const GitHubUserKey contextKey = "github_user"
 
 type GitHubUser struct {
-	Login string `json:"login"`
-	ID    int64  `json:"id"`
-	Email string `json:"email"`
+	Username string `json:"login"`
+	ID       int64  `json:"id"`
+	Email    string `json:"email"`
 }
 
 func GithubAuth(next http.Handler) http.Handler {

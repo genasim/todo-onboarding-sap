@@ -3,15 +3,16 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"todo-sap-onboarding/internal/models"
 	"todo-sap-onboarding/internal/services"
 )
 
 type TaskListHandler struct {
-	svc         *services.TaskListService
-	taskService *services.TaskService
+	svc         services.TaskListService
+	taskService services.TaskService
 }
 
-func NewTaskListHandler(taskListService *services.TaskListService, taskService *services.TaskService) *TaskListHandler {
+func NewTaskListHandler(taskListService services.TaskListService, taskService services.TaskService) *TaskListHandler {
 	return &TaskListHandler{
 		svc:         taskListService,
 		taskService: taskService,
@@ -36,35 +37,22 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 
 func (h *TaskListHandler) GetList(w http.ResponseWriter, r *http.Request) {
 	listID := r.PathValue("id")
-
-	list, err := h.svc.GetList(r.Context(), listID)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-
-	respondWithJSON(w, http.StatusOK, list)
+	fetchById(w, func() (*models.TaskList, error) {
+		return h.svc.GetList(r.Context(), listID)
+	})
 }
 
 func (h *TaskListHandler) GetAllLists(w http.ResponseWriter, r *http.Request) {
-	lists, err := h.svc.GetLists(r.Context())
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	respondWithJSON(w, http.StatusOK, lists)
+	fetchAll(w, func() ([]models.TaskList, error) {
+		return h.svc.GetLists(r.Context())
+	})
 }
 
 func (h *TaskListHandler) DeleteTaskList(w http.ResponseWriter, r *http.Request) {
 	listID := r.PathValue("id")
-
-	deletedId, err := h.svc.DeleteList(r.Context(), listID)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-
-	respondWithJSON(w, http.StatusOK, map[string]string{"deleted_tasklist": deletedId, "message": "Task list deleted successfully"})
+	deleteById(w, func() (string, error) {
+		return h.svc.DeleteList(r.Context(), listID)
+	}, "Task list deleted successfully")
 }
 
 func (h *TaskListHandler) AddMemberToList(w http.ResponseWriter, r *http.Request) {
@@ -96,7 +84,7 @@ func (h *TaskListHandler) GetTasksForList(w http.ResponseWriter, r *http.Request
 
 func (h *TaskListHandler) GetListMembers(w http.ResponseWriter, r *http.Request) {
 	listID := r.PathValue("listId")
-	members, err := h.svc.GetListUsers(r.Context(), listID)
+	members, err := h.svc.GetListMembers(r.Context(), listID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -108,7 +96,7 @@ func (h *TaskListHandler) RemoveMemberFromList(w http.ResponseWriter, r *http.Re
 	listID := r.PathValue("listId")
 	userID := r.PathValue("userId")
 
-	err := h.svc.RemoveUserFromList(r.Context(), listID, userID)
+	err := h.svc.RemoveMember(r.Context(), listID, userID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return

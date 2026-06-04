@@ -13,7 +13,7 @@ type User struct {
 	ID    string `json:"id"`
 }
 
-func NewUserDto(email, name string) *UserDto {
+func NewUserDto(name, email string) *UserDto {
 	if name == "" {
 		return nil
 	}
@@ -23,8 +23,8 @@ func NewUserDto(email, name string) *UserDto {
 	}
 
 	return &UserDto{
-		Email: email,
 		Name:  name,
+		Email: email,
 	}
 }
 

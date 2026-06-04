@@ -7,24 +7,34 @@ import (
 	"todo-sap-onboarding/internal/repository"
 )
 
-type tasklistRepository interface {
+type TasklistRepository interface {
 	repository.Repository[models.TaskListDto, models.TaskList]
 	AddUserToList(ctx context.Context, listId, userId string) error
 	RemoveUserFromList(ctx context.Context, listID, userID string) error
 	GetListUsers(ctx context.Context, listId string) ([]models.User, error)
 }
 
-type TaskListService struct {
-	listRepo tasklistRepository
+type TaskListService interface {
+	CreateList(ctx context.Context, name, description, ownerID string) (*models.TaskList, error)
+	GetList(ctx context.Context, listID string) (*models.TaskList, error)
+	GetLists(ctx context.Context) ([]models.TaskList, error)
+	DeleteList(ctx context.Context, listID string) (string, error)
+	AddMember(ctx context.Context, listID, userId string) error
+	RemoveMember(ctx context.Context, listID, userId string) error
+	GetListMembers(ctx context.Context, listId string) ([]models.User, error)
 }
 
-func NewTaskListService(lr tasklistRepository) *TaskListService {
-	return &TaskListService{
+type taskListService struct {
+	listRepo TasklistRepository
+}
+
+func NewTaskListService(lr TasklistRepository) TaskListService {
+	return &taskListService{
 		listRepo: lr,
 	}
 }
 
-func (s *TaskListService) CreateList(ctx context.Context, name, description, ownerID string) (*models.TaskList, error) {
+func (s *taskListService) CreateList(ctx context.Context, name, description, ownerID string) (*models.TaskList, error) {
 	taskListDto := models.NewTaskListDto(name, description, ownerID)
 	if taskListDto == nil {
 		return nil, errors.New("could not create task list dto: invalid input")
@@ -32,25 +42,25 @@ func (s *TaskListService) CreateList(ctx context.Context, name, description, own
 	return s.listRepo.Create(ctx, *taskListDto)
 }
 
-func (s *TaskListService) GetList(ctx context.Context, listID string) (*models.TaskList, error) {
+func (s *taskListService) GetList(ctx context.Context, listID string) (*models.TaskList, error) {
 	if listID == "" {
 		return nil, errors.New("cannot fetch task list based on empty ID")
 	}
 	return s.listRepo.FetchByID(ctx, listID)
 }
 
-func (s *TaskListService) GetLists(ctx context.Context) ([]models.TaskList, error) {
+func (s *taskListService) GetLists(ctx context.Context) ([]models.TaskList, error) {
 	return s.listRepo.FetchAll(ctx)
 }
 
-func (s *TaskListService) DeleteList(ctx context.Context, listID string) (string, error) {
+func (s *taskListService) DeleteList(ctx context.Context, listID string) (string, error) {
 	if listID == "" {
 		return "", errors.New("could not delete task list based on empty ID")
 	}
 	return s.listRepo.Delete(ctx, listID)
 }
 
-func (s *TaskListService) AddMember(ctx context.Context, listID, userId string) error {
+func (s *taskListService) AddMember(ctx context.Context, listID, userId string) error {
 	if listID == "" {
 		return errors.New("cannot add user to task list with empty listId")
 	}
@@ -60,7 +70,7 @@ func (s *TaskListService) AddMember(ctx context.Context, listID, userId string) 
 	return s.listRepo.AddUserToList(ctx, listID, userId)
 }
 
-func (s *TaskListService) RemoveMember(ctx context.Context, listID, userId string) error {
+func (s *taskListService) RemoveMember(ctx context.Context, listID, userId string) error {
 	if listID == "" {
 		return errors.New("cannot remove user from task list with empty listId")
 	}
@@ -70,19 +80,9 @@ func (s *TaskListService) RemoveMember(ctx context.Context, listID, userId strin
 	return s.listRepo.RemoveUserFromList(ctx, listID, userId)
 }
 
-func (s *TaskListService) GetListUsers(ctx context.Context, listId string) ([]models.User, error) {
+func (s *taskListService) GetListMembers(ctx context.Context, listId string) ([]models.User, error) {
 	if listId == "" {
 		return nil, errors.New("could not get list users: empty list ID")
 	}
 	return s.listRepo.GetListUsers(ctx, listId)
-}
-
-func (s *TaskListService) RemoveUserFromList(ctx context.Context, listID, userID string) error {
-	if listID == "" {
-		return errors.New("cannot remove user from task list with empty listId")
-	}
-	if userID == "" {
-		return errors.New("cannot remove user with empty userId from task list")
-	}
-	return s.listRepo.RemoveUserFromList(ctx, listID, userID)
 }

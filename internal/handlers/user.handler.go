@@ -9,21 +9,21 @@ import (
 )
 
 type UserHandler struct {
-	service *services.UserService
+	service services.UserService
 }
 
-func NewUserHandler(service *services.UserService) *UserHandler {
+func NewUserHandler(service services.UserService) *UserHandler {
 	return &UserHandler{service: service}
 }
 
 func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
-	githubUser := r.Context().Value(middleware.GitHubUserKey).(*middleware.GitHubUser)
-	if githubUser == nil {
-		respondWithError(w, http.StatusBadRequest, "Missing github user")
+	githubUser, ok := r.Context().Value(middleware.GitHubUserKey).(*middleware.GitHubUser)
+	if !ok || githubUser == nil {
+		respondWithError(w, http.StatusBadRequest, "Could not retrieve Github user info from request")
 		return
 	}
 
-	user, err := h.service.CreateUser(r.Context(), githubUser.Login, githubUser.Email)
+	user, err := h.service.CreateUser(r.Context(), githubUser.Username, githubUser.Email)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -33,22 +33,15 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-
-	user, err := h.service.GetUser(r.Context(), id)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	respondWithJSON(w, http.StatusOK, user)
+	fetchById(w, func() (any, error) {
+		return h.service.GetUser(r.Context(), id)
+	})
 }
 
 func (h *UserHandler) GetAllUsers(w http.ResponseWriter, r *http.Request) {
-	users, err := h.service.GetUsers(r.Context())
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	respondWithJSON(w, http.StatusOK, users)
+	fetchAll(w, func() ([]models.User, error) {
+		return h.service.GetUsers(r.Context())
+	})
 }
 
 func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
@@ -74,10 +67,7 @@ func (h *UserHandler) UpdateUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	deletedUserId, err := h.service.DeleteUser(r.Context(), id)
-	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	respondWithJSON(w, http.StatusOK, map[string]string{"deleted_user": deletedUserId, "message": "User deleted successfully"})
+	deleteById(w, func() (string, error) {
+		return h.service.DeleteUser(r.Context(), id)
+	}, "User deleted successfully")
 }
