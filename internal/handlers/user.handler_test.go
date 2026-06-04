@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -13,6 +12,7 @@ import (
 	"todo-sap-onboarding/internal/mocks"
 	"todo-sap-onboarding/internal/models"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )
@@ -34,7 +34,7 @@ func TestUserHandler_CreateUser(t *testing.T) {
 		mockUserService.On("CreateUser", mock.Anything, userName, userEmail).Return(expectedUser, nil).Once()
 
 		req := httptest.NewRequest(http.MethodPost, "/api/users/", nil)
-		ctx := context.WithValue(req.Context(), middleware.GitHubUserKey, &middleware.GitHubUser{Login: userName, Email: userEmail})
+		ctx := context.WithValue(req.Context(), middleware.GitHubUserKey, &middleware.GitHubUser{Username: userName, Email: userEmail})
 		req = req.WithContext(ctx)
 		rr := httptest.NewRecorder()
 
@@ -89,6 +89,23 @@ func TestUserHandler_GetUser(t *testing.T) {
 		if assert.NoError(t, err) {
 			assert.Equal(t, *expectedUser, user)
 		}
+	})
+
+	t.Run("should return error 404 if no user was found in repository", func(t *testing.T) {
+		t.Parallel()
+		mockUserService := mocks.NewUserService(t)
+		defer mockUserService.AssertExpectations(t)
+		userHandler := handlers.NewUserHandler(mockUserService)
+
+		mockUserService.On("GetUser", mock.Anything, userId).Return(nil, pgx.ErrNoRows).Once()
+
+		req := httptest.NewRequest(http.MethodGet, "/api/users/user-1", nil)
+		req.SetPathValue("id", userId)
+		rr := httptest.NewRecorder()
+
+		userHandler.GetUser(rr, req)
+
+		assert.Equal(t, http.StatusNotFound, rr.Code)
 	})
 }
 

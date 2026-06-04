@@ -3,7 +3,6 @@ package handlers_test
 import (
 	"bytes"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -30,7 +29,7 @@ func TestTaskListHandler_CreateList(t *testing.T) {
 		mockTaskService := mocks.NewTaskService(t)
 		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService)
 
-		expectedList := &models.TaskList{ID: "list-1", Title: title, Description: desc, Owner: models.User{ID: ownerId}}
+		expectedList := &models.TaskList{ID: "list-1", Title: title, Description: desc, OwnerID: ownerId}
 		mockListService.On("CreateList", mock.Anything, title, desc, ownerId).Return(expectedList, nil).Once()
 
 		reqBody, _ := json.Marshal(handlers.CreateListRequest{Title: title, Description: desc, OwnerID: ownerId})
@@ -165,7 +164,7 @@ func TestTaskListHandler_GetListMembers(t *testing.T) {
 		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService)
 
 		expectedMembers := []models.User{{ID: "user-1"}, {ID: "user-2"}}
-		mockListService.On("GetListUsers", mock.Anything, listId).Return(expectedMembers, nil).Once()
+		mockListService.On("GetListMembers", mock.Anything, listId).Return(expectedMembers, nil).Once()
 
 		req := httptest.NewRequest(http.MethodGet, "/api/tasklists/list-1/members/", nil)
 		req.SetPathValue("listId", listId)

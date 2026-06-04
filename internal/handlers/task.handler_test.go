@@ -11,6 +11,7 @@ import (
 	"todo-sap-onboarding/internal/mocks"
 	"todo-sap-onboarding/internal/models"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 )
@@ -35,7 +36,7 @@ func TestTaskHandler_CreateTask(t *testing.T) {
 		expectedTask := &models.Task{ID: "task-1", Title: title, ListID: listId, CreatorID: creatorId, Description: desc}
 		mockTaskService.On("CreateTask", mock.Anything, title, listId, creatorId, desc).Return(expectedTask, nil).Once()
 
-		reqBody, _ := json.Marshal(handlers.CreateTaskRequest{ListID: listId, CreatorID: creatorId, Title: title, Description: desc})
+		reqBody, _ := json.Marshal(handlers.CreateTaskRequest{CreatorID: creatorId, Title: title, Description: desc})
 		req := httptest.NewRequest(http.MethodPost, "/api/tasklists/list-1/tasks/", bytes.NewBuffer(reqBody))
 		req.SetPathValue("listId", listId)
 		rr := httptest.NewRecorder()
@@ -75,7 +76,7 @@ func TestTaskHandler_CreateTask(t *testing.T) {
 		serviceError := errors.New("service error")
 		mockTaskService.On("CreateTask", mock.Anything, title, listId, creatorId, desc).Return(nil, serviceError).Once()
 
-		reqBody, _ := json.Marshal(handlers.CreateTaskRequest{ListID: listId, CreatorID: creatorId, Title: title, Description: desc})
+		reqBody, _ := json.Marshal(handlers.CreateTaskRequest{CreatorID: creatorId, Title: title, Description: desc})
 		req := httptest.NewRequest(http.MethodPost, "/api/tasklists/list-1/tasks/", bytes.NewBuffer(reqBody))
 		req.SetPathValue("listId", listId)
 		rr := httptest.NewRecorder()
@@ -129,6 +130,23 @@ func TestTaskHandler_GetTask(t *testing.T) {
 		taskHandler.GetTask(rr, req)
 
 		assert.Equal(t, http.StatusInternalServerError, rr.Code)
+	})
+
+	t.Run("should return error 404 if no task was found in repository", func(t *testing.T) {
+		t.Parallel()
+		mockUserService := mocks.NewUserService(t)
+		defer mockUserService.AssertExpectations(t)
+		userHandler := handlers.NewUserHandler(mockUserService)
+
+		mockUserService.On("GetUser", mock.Anything, taskId).Return(nil, pgx.ErrNoRows).Once()
+
+		req := httptest.NewRequest(http.MethodGet, "/api/users/task-1", nil)
+		req.SetPathValue("id", taskId)
+		rr := httptest.NewRecorder()
+
+		userHandler.GetUser(rr, req)
+
+		assert.Equal(t, http.StatusNotFound, rr.Code)
 	})
 }
 

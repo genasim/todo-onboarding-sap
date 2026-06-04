@@ -68,7 +68,7 @@ func (r *mutationResolver) RemoveMemberFromList(ctx context.Context, listID stri
 
 // CreateUser is the resolver for the createUser field.
 func (r *mutationResolver) CreateUser(ctx context.Context, input graphModel.UserInput) (*graphModel.User, error) {
-	user, err := r.userService.CreateUser(ctx, input.Email, input.Name)
+	user, err := r.userService.CreateUser(ctx, input.Name, input.Email)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
@@ -211,7 +211,7 @@ func (r *queryResolver) Tasklists(ctx context.Context) ([]*graphModel.Tasklist, 
 
 // ListMembers is the resolver for the listMembers field.
 func (r *queryResolver) ListMembers(ctx context.Context, listID string) ([]*graphModel.User, error) {
-	users, err := r.tasklistService.GetListUsers(ctx, listID)
+	users, err := r.tasklistService.GetListMembers(ctx, listID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get list members: %w", err)
 	}
