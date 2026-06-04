@@ -79,7 +79,7 @@ func (r *TaskListRepo) FetchByID(ctx context.Context, id string) (*models.TaskLi
 	err := r.pool.QueryRow(ctx, query, id).Scan(&list.ID, &list.Title, &list.Description, &list.OwnerID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, fmt.Errorf("task list with ID %s not found", id)
+			return nil, fmt.Errorf("task list with ID %s not found: %w", id, err)
 		}
 		return nil, err
 	}

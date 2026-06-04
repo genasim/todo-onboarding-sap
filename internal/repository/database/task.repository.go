@@ -46,7 +46,7 @@ func (repo *TaskRepository) FetchByID(ctx context.Context, id string) (*models.T
 		&task.ID, &task.ListID, &task.CreatorID, &task.Title, &task.Description, &task.IsCompleted)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, errors.New("task not found")
+			return nil, fmt.Errorf("task with id %s not found: %w", id, err)
 		}
 		return nil, err
 	}

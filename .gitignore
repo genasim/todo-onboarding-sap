@@ -26,7 +26,7 @@ go.work.sum
 
 # GraphQL files generated with gqlgen
 internal/graph/**/*
-!internal/graph/resolver.go
+!internal/graph/resolver*.go
 !internal/graph/schema.resolvers.go
 !internal/graph/schema.graphqls
 
