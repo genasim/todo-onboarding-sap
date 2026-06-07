@@ -70,7 +70,7 @@ type Mutation {
     addMemberToList(listId: ID!, userId: ID!): Boolean! @isGithubUser
     removeMemberFromList(listId: ID!, userId: ID!): Boolean! @isGithubUser
 
-    createUser(input: UserInput!): User! @isGithubUser
+    createUser: User! @isGithubUser
     deleteUser(id: ID!): ID! @isGithubUser
     updateUser(id: ID!, input: UserInput!): Boolean! @isGithubUser
 

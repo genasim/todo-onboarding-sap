@@ -7,8 +7,11 @@ package graph
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"todo-sap-onboarding/internal/auth"
 	graphModel "todo-sap-onboarding/internal/graph/model"
+	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/models"
 
 	"github.com/samber/lo"
@@ -67,8 +70,12 @@ func (r *mutationResolver) RemoveMemberFromList(ctx context.Context, listID stri
 }
 
 // CreateUser is the resolver for the createUser field.
-func (r *mutationResolver) CreateUser(ctx context.Context, input graphModel.UserInput) (*graphModel.User, error) {
-	user, err := r.userService.CreateUser(ctx, input.Name, input.Email)
+func (r *mutationResolver) CreateUser(ctx context.Context) (*graphModel.User, error) {
+	githubUser, ok := ctx.Value(middleware.GitHubUserKey).(*auth.GitHubUser)
+	if !ok || githubUser == nil {
+		return nil, errors.New("could not retrieve Github user info from request")
+	}
+	user, err := r.userService.CreateUser(ctx, githubUser.Username, githubUser.Email)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
