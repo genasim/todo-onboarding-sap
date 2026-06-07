@@ -49,30 +49,32 @@ input TasklistInput {
     members: [String!]
 }
 
+directive @isGithubUser on FIELD_DEFINITION
+
 type Query {
-    task(id: ID!): Task
-    tasks: [Task!]!
-    tasksForList(listId: ID!): [Task!]!
+    task(id: ID!): Task @isGithubUser
+    tasks: [Task!]! @isGithubUser
+    tasksForList(listId: ID!): [Task!]! @isGithubUser
 
-    user(id: ID!): User
-    users: [User!]!
+    user(id: ID!): User @isGithubUser
+    users: [User!]! @isGithubUser
 
-    tasklist(id: ID!): Tasklist
-    tasklists: [Tasklist!]!
-    listMembers(listId: ID!): [User!]!
+    tasklist(id: ID!): Tasklist @isGithubUser
+    tasklists: [Tasklist!]! @isGithubUser
+    listMembers(listId: ID!): [User!]! @isGithubUser
 }
 
 type Mutation {
-    createTasklist(input: TasklistInput!): Tasklist!
-    deleteTasklist(id: ID!): ID!
-    addMemberToList(listId: ID!, userId: ID!): Boolean!
-    removeMemberFromList(listId: ID!, userId: ID!): Boolean!
+    createTasklist(input: TasklistInput!): Tasklist! @isGithubUser
+    deleteTasklist(id: ID!): ID! @isGithubUser
+    addMemberToList(listId: ID!, userId: ID!): Boolean! @isGithubUser
+    removeMemberFromList(listId: ID!, userId: ID!): Boolean! @isGithubUser
 
-    createUser(input: UserInput!): User!
-    deleteUser(id: ID!): ID!
-    updateUser(id: ID!, input: UserInput!): Boolean!
+    createUser(input: UserInput!): User! @isGithubUser
+    deleteUser(id: ID!): ID! @isGithubUser
+    updateUser(id: ID!, input: UserInput!): Boolean! @isGithubUser
 
-    createTask(input: CreateTaskInput!): Task!
-    updateTask(id: ID!, input: UpdateTaskInput!): Boolean!
-    deleteTask(id: ID!): ID!
+    createTask(input: CreateTaskInput!): Task! @isGithubUser
+    updateTask(id: ID!, input: UpdateTaskInput!): Boolean! @isGithubUser
+    deleteTask(id: ID!): ID! @isGithubUser
 }
