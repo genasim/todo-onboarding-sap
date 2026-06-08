@@ -25,10 +25,8 @@ go.work.sum
 **/*/.env
 
 # GraphQL files generated with gqlgen
-internal/graph/**/*
-!internal/graph/resolver*.go
-!internal/graph/schema.resolvers.go
-!internal/graph/schema.graphqls
+internal/graph/model
+internal/graph/generated.go
 
 # Test-related mocks of interfaces, auto-generated with mockery
 internal/mocks/**/*

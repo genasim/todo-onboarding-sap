@@ -3,6 +3,7 @@ package handlers
 import (
 	"encoding/json"
 	"net/http"
+	"todo-sap-onboarding/internal/auth"
 	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/models"
 	"todo-sap-onboarding/internal/services"
@@ -17,7 +18,7 @@ func NewUserHandler(service services.UserService) *UserHandler {
 }
 
 func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
-	githubUser, ok := r.Context().Value(middleware.GitHubUserKey).(*middleware.GitHubUser)
+	githubUser, ok := r.Context().Value(middleware.GitHubUserKey).(*auth.GitHubUser)
 	if !ok || githubUser == nil {
 		respondWithError(w, http.StatusBadRequest, "Could not retrieve Github user info from request")
 		return

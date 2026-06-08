@@ -8,6 +8,8 @@ import (
 	"todo-sap-onboarding/internal/config"
 	"todo-sap-onboarding/internal/config/db"
 	"todo-sap-onboarding/internal/graph"
+	"todo-sap-onboarding/internal/graph/directives"
+	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/repository/database"
 	"todo-sap-onboarding/internal/services"
 
@@ -50,7 +52,12 @@ func main() {
 	resolver.SetTasklistService(listService)
 	resolver.SetUserService(userService)
 
-	srv := handler.New(graph.NewExecutableSchema(graph.Config{Resolvers: resolver}))
+	c := graph.Config{
+		Resolvers: resolver,
+		Directives: graph.DirectiveRoot{
+			IsGithubUser: directives.IsGithubUserDirective,
+		}}
+	srv := handler.New(graph.NewExecutableSchema(c))
 
 	srv.AddTransport(transport.Options{})
 	srv.AddTransport(transport.GET{})
@@ -64,7 +71,7 @@ func main() {
 	})
 
 	http.Handle("/", playground.Handler("GraphQL playground", "/query"))
-	http.Handle("/query", (srv))
+	http.Handle("/graph", middleware.HttpContext(srv))
 
 	log.Printf("connect to http://localhost:%s/ for GraphQL playground", port)
 	log.Fatal(http.ListenAndServe(":"+port, nil))
