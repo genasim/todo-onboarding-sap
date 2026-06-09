@@ -193,3 +193,9 @@ models:
     model:
       - github.com/99designs/gqlgen/graphql.Int
       - github.com/99designs/gqlgen/graphql.Int64
+  Tasklist:
+    fields:
+      tasks:
+        resolver: true
+      members:
+        resolver: true
