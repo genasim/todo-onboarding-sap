@@ -228,11 +228,25 @@ func (r *queryResolver) ListMembers(ctx context.Context, listID string) ([]*grap
 	}), nil
 }
 
+// Members is the resolver for the members field.
+func (r *tasklistResolver) Members(ctx context.Context, obj *graphModel.Tasklist) ([]*graphModel.User, error) {
+	panic(fmt.Errorf("not implemented: Members - members"))
+}
+
+// Tasks is the resolver for the tasks field.
+func (r *tasklistResolver) Tasks(ctx context.Context, obj *graphModel.Tasklist) ([]*graphModel.Task, error) {
+	panic(fmt.Errorf("not implemented: Tasks - tasks"))
+}
+
 // Mutation returns MutationResolver implementation.
 func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
 
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
+// Tasklist returns TasklistResolver implementation.
+func (r *Resolver) Tasklist() TasklistResolver { return &tasklistResolver{r} }
+
 type mutationResolver struct{ *Resolver }
 type queryResolver struct{ *Resolver }
+type tasklistResolver struct{ *Resolver }
