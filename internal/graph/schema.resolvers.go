@@ -164,17 +164,6 @@ func (r *queryResolver) Tasks(ctx context.Context) ([]*graphModel.Task, error) {
 	}), nil
 }
 
-// TasksForList is the resolver for the tasksForList field.
-func (r *queryResolver) TasksForList(ctx context.Context, listID string) ([]*graphModel.Task, error) {
-	tasks, err := r.taskService.GetTasksForList(ctx, listID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get tasks for list: %w", err)
-	}
-	return lo.Map(tasks, func(task models.Task, _ int) *graphModel.Task {
-		return new(models.TaskToGraphql(task))
-	}), nil
-}
-
 // User is the resolver for the user field.
 func (r *queryResolver) User(ctx context.Context, id string) (*graphModel.User, error) {
 	user, err := r.userService.GetUser(ctx, id)
@@ -230,12 +219,26 @@ func (r *queryResolver) ListMembers(ctx context.Context, listID string) ([]*grap
 
 // Members is the resolver for the members field.
 func (r *tasklistResolver) Members(ctx context.Context, obj *graphModel.Tasklist) ([]*graphModel.User, error) {
-	panic(fmt.Errorf("not implemented: Members - members"))
+	members, err := r.tasklistService.GetListMembers(ctx, obj.ID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get list members: %w", err)
+	}
+
+	return lo.Map(members, func(user models.User, _ int) *graphModel.User {
+		return new(models.UserToGraphql(user))
+	}), nil
 }
 
-// Tasks is the resolver for the tasks field.
+// Tasks is the sub-resolver for the tasks field of [graphModel.Tasklist].
 func (r *tasklistResolver) Tasks(ctx context.Context, obj *graphModel.Tasklist) ([]*graphModel.Task, error) {
-	panic(fmt.Errorf("not implemented: Tasks - tasks"))
+	tasks, err := r.taskService.GetTasksForList(ctx, obj.ID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get tasks for list: %w", err)
+	}
+
+	return lo.Map(tasks, func(task models.Task, _ int) *graphModel.Task {
+		return new(models.TaskToGraphql(task))
+	}), nil
 }
 
 // Mutation returns MutationResolver implementation.

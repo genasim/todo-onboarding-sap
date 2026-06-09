@@ -53,14 +53,13 @@ type ComplexityRoot struct {
 	}
 
 	Query struct {
-		ListMembers  func(childComplexity int, listID string) int
-		Task         func(childComplexity int, id string) int
-		Tasklist     func(childComplexity int, id string) int
-		Tasklists    func(childComplexity int) int
-		Tasks        func(childComplexity int) int
-		TasksForList func(childComplexity int, listID string) int
-		User         func(childComplexity int, id string) int
-		Users        func(childComplexity int) int
+		ListMembers func(childComplexity int, listID string) int
+		Task        func(childComplexity int, id string) int
+		Tasklist    func(childComplexity int, id string) int
+		Tasklists   func(childComplexity int) int
+		Tasks       func(childComplexity int) int
+		User        func(childComplexity int, id string) int
+		Users       func(childComplexity int) int
 	}
 
 	Task struct {
@@ -103,7 +102,6 @@ type MutationResolver interface {
 type QueryResolver interface {
 	Task(ctx context.Context, id string) (*model.Task, error)
 	Tasks(ctx context.Context) ([]*model.Task, error)
-	TasksForList(ctx context.Context, listID string) ([]*model.Task, error)
 	User(ctx context.Context, id string) (*model.User, error)
 	Users(ctx context.Context) ([]*model.User, error)
 	Tasklist(ctx context.Context, id string) (*model.Tasklist, error)
@@ -280,17 +278,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Query.Tasks(childComplexity), true
-	case "Query.tasksForList":
-		if e.ComplexityRoot.Query.TasksForList == nil {
-			break
-		}
-
-		args, err := ec.field_Query_tasksForList_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.ComplexityRoot.Query.TasksForList(childComplexity, args["listId"].(string)), true
 	case "Query.user":
 		if e.ComplexityRoot.Query.User == nil {
 			break
@@ -883,20 +870,6 @@ func (ec *executionContext) field_Query_tasklist_args(ctx context.Context, rawAr
 		return nil, err
 	}
 	args["id"] = arg0
-	return args, nil
-}
-
-func (ec *executionContext) field_Query_tasksForList_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "listId",
-		func(ctx context.Context, v any) (string, error) {
-			return ec.unmarshalNID2string(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["listId"] = arg0
 	return args, nil
 }
 
@@ -1634,63 +1607,6 @@ func (ec *executionContext) fieldContext_Query_tasks(_ context.Context, field gr
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Task(ctx, field)
 		},
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _Query_tasksForList(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_Query_tasksForList(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().TasksForList(ctx, fc.Args["listId"].(string))
-		},
-		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
-			directive0 := next
-
-			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
-					var zeroVal []*model.Task
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
-				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
-			}
-
-			next = directive1
-			return next
-		},
-		func(ctx context.Context, selections ast.SelectionSet, v []*model.Task) graphql.Marshaler {
-			return ec.marshalNTask2ᚕᚖtodoᚑsapᚑonboardingᚋinternalᚋgraphᚋmodelᚐTaskᚄ(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_Query_tasksForList(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "Query",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_Task(ctx, field)
-		},
-	}
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_Query_tasksForList_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
 	}
 	return fc, nil
 }
@@ -3819,28 +3735,6 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_tasks(ctx, field)
-				if res == graphql.Null {
-					atomic.AddUint32(&fs.Invalids, 1)
-				}
-				return res
-			}
-
-			rrm := func(ctx context.Context) graphql.Marshaler {
-				return ec.OperationContext.RootResolverMiddleware(ctx,
-					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
-			}
-
-			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
-		case "tasksForList":
-			field := field
-
-			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
-				defer func() {
-					if r := recover(); r != nil {
-						ec.Error(ctx, ec.Recover(ctx, r))
-					}
-				}()
-				res = ec._Query_tasksForList(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
