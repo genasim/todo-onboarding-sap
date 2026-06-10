@@ -2,20 +2,26 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"todo-sap-onboarding/internal/models"
 	"todo-sap-onboarding/internal/services"
+
+	"github.com/samber/lo"
 )
 
 type TaskListHandler struct {
-	svc         services.TaskListService
-	taskService services.TaskService
+	svc                    services.TaskListService
+	taskService            services.TaskService
+	tasklistMembersService services.TasklistMembersService
 }
 
-func NewTaskListHandler(taskListService services.TaskListService, taskService services.TaskService) *TaskListHandler {
+func NewTaskListHandler(taskListService services.TaskListService, taskService services.TaskService,
+	tasklistMembersService services.TasklistMembersService) *TaskListHandler {
 	return &TaskListHandler{
-		svc:         taskListService,
-		taskService: taskService,
+		svc:                    taskListService,
+		taskService:            taskService,
+		tasklistMembersService: tasklistMembersService,
 	}
 }
 
@@ -31,20 +37,66 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
+	err = h.tasklistMembersService.AddUserToList(r.Context(), list.ID, list.OwnerID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	users, err := h.tasklistMembersService.GetListMembers(r.Context(), list.ID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	list.Members = users
 
 	respondWithJSON(w, http.StatusCreated, list)
 }
 
-func (h *TaskListHandler) GetList(w http.ResponseWriter, r *http.Request) {
+func (h *TaskListHandler) GetTasklist(w http.ResponseWriter, r *http.Request) {
 	listID := r.PathValue("id")
 	fetchById(w, func() (*models.TaskList, error) {
-		return h.svc.GetList(r.Context(), listID)
+		list, err := h.svc.GetList(r.Context(), listID)
+		if err != nil {
+			return nil, fmt.Errorf("could not fetch tasklist data: %w", err)
+		}
+
+		listMembers, err := h.tasklistMembersService.GetListMembers(r.Context(), list.ID)
+		if err != nil {
+			return nil, fmt.Errorf("could not fetch members for tasklist with id %s: %w", list.ID, err)
+		}
+		list.Members = listMembers
+
+		listTasks, err := h.taskService.GetTasksForList(r.Context(), list.ID)
+		if err != nil {
+			return nil, fmt.Errorf("could not fetch tasks for tasklist with id %s: %w", list.ID, err)
+		}
+		list.Tasks = listTasks
+
+		return list, err
 	})
 }
 
 func (h *TaskListHandler) GetAllLists(w http.ResponseWriter, r *http.Request) {
 	fetchAll(w, func() ([]models.TaskList, error) {
-		return h.svc.GetLists(r.Context())
+		lists, err := h.svc.GetLists(r.Context())
+		if err != nil {
+			return nil, fmt.Errorf("could not fetch tasklists data: %w", err)
+		}
+		listIDs := lo.Map(lists, func(item models.TaskList, _ int) string {
+			return item.ID
+		})
+
+		members, err := h.tasklistMembersService.GetUsersGroupedByListId(r.Context(), listIDs)
+		if err != nil {
+			return nil, fmt.Errorf("could not fetch members for tasklists: %w", err)
+		}
+
+		for i, list := range lists {
+			lists[i].Members = members[list.ID]
+		}
+
+		return lists, nil
 	})
 }
 
@@ -63,7 +115,7 @@ func (h *TaskListHandler) AddMemberToList(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	err := h.svc.AddMember(r.Context(), listID, req.UserId)
+	err := h.tasklistMembersService.AddUserToList(r.Context(), listID, req.UserId)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -84,7 +136,7 @@ func (h *TaskListHandler) GetTasksForList(w http.ResponseWriter, r *http.Request
 
 func (h *TaskListHandler) GetListMembers(w http.ResponseWriter, r *http.Request) {
 	listID := r.PathValue("listId")
-	members, err := h.svc.GetListMembers(r.Context(), listID)
+	members, err := h.tasklistMembersService.GetListMembers(r.Context(), listID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
@@ -96,7 +148,7 @@ func (h *TaskListHandler) RemoveMemberFromList(w http.ResponseWriter, r *http.Re
 	listID := r.PathValue("listId")
 	userID := r.PathValue("userId")
 
-	err := h.svc.RemoveMember(r.Context(), listID, userID)
+	err := h.tasklistMembersService.RemoveUserFromList(r.Context(), listID, userID)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return

@@ -7,21 +7,13 @@ import (
 	"todo-sap-onboarding/internal/repository"
 )
 
-type TasklistRepository interface {
-	repository.Repository[models.TaskListDto, models.TaskList]
-	AddUserToList(ctx context.Context, listId, userId string) error
-	RemoveUserFromList(ctx context.Context, listID, userID string) error
-	GetListUsers(ctx context.Context, listId string) ([]models.User, error)
-}
+type TasklistRepository = repository.Repository[models.TaskListDto, models.TaskList]
 
 type TaskListService interface {
 	CreateList(ctx context.Context, name, description, ownerID string) (*models.TaskList, error)
 	GetList(ctx context.Context, listID string) (*models.TaskList, error)
 	GetLists(ctx context.Context) ([]models.TaskList, error)
 	DeleteList(ctx context.Context, listID string) (string, error)
-	AddMember(ctx context.Context, listID, userId string) error
-	RemoveMember(ctx context.Context, listID, userId string) error
-	GetListMembers(ctx context.Context, listId string) ([]models.User, error)
 }
 
 type taskListService struct {
@@ -58,31 +50,4 @@ func (s *taskListService) DeleteList(ctx context.Context, listID string) (string
 		return "", errors.New("could not delete task list based on empty ID")
 	}
 	return s.listRepo.Delete(ctx, listID)
-}
-
-func (s *taskListService) AddMember(ctx context.Context, listID, userId string) error {
-	if listID == "" {
-		return errors.New("cannot add user to task list with empty listId")
-	}
-	if userId == "" {
-		return errors.New("cannot add user with empty userId to task list")
-	}
-	return s.listRepo.AddUserToList(ctx, listID, userId)
-}
-
-func (s *taskListService) RemoveMember(ctx context.Context, listID, userId string) error {
-	if listID == "" {
-		return errors.New("cannot remove user from task list with empty listId")
-	}
-	if userId == "" {
-		return errors.New("cannot remove user with empty userId from task list")
-	}
-	return s.listRepo.RemoveUserFromList(ctx, listID, userId)
-}
-
-func (s *taskListService) GetListMembers(ctx context.Context, listId string) ([]models.User, error) {
-	if listId == "" {
-		return nil, errors.New("could not get list users: empty list ID")
-	}
-	return s.listRepo.GetListUsers(ctx, listId)
 }
