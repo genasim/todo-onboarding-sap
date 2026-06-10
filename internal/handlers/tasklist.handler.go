@@ -92,8 +92,14 @@ func (h *TaskListHandler) GetAllLists(w http.ResponseWriter, r *http.Request) {
 			return nil, fmt.Errorf("could not fetch members for tasklists: %w", err)
 		}
 
+		tasks, err := h.taskService.GetTasksGroupedByListId(r.Context(), listIDs)
+		if err != nil {
+			return nil, fmt.Errorf("could not fetch tasks for tasklists: %w", err)
+		}
+
 		for i, list := range lists {
 			lists[i].Members = members[list.ID]
+			lists[i].Tasks = tasks[list.ID]
 		}
 
 		return lists, nil

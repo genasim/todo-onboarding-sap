@@ -96,27 +96,4 @@ func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) 
 	}
 
 	return lists, nil
-
-	//const tasksQuery = `SELECT id, creator_id, list_id, title, description, is_completed FROM tasks WHERE list_id = ANY($1);`
-	//taskRows, err := r.pool.Query(ctx, tasksQuery, listIDs)
-	//if err != nil {
-	//	return nil, fmt.Errorf("failed to fetch tasks for lists: %w", err)
-	//}
-	//defer taskRows.Close()
-	//
-	//for taskRows.Next() {
-	//	var task models.Task
-	//	if err := taskRows.Scan(&task.ID, &task.CreatorID, &task.ListID, &task.Title, &task.Description, &task.IsCompleted); err == nil {
-	//		if list, ok := listMap[task.ListID]; ok {
-	//			list.Tasks = append(list.Tasks, task)
-	//		}
-	//	}
-	//}
-	//
-	//finalLists := make([]models.TaskList, 0, len(listMap))
-	//for _, id := range listIDs {
-	//	finalLists = append(finalLists, *listMap[id])
-	//}
-
-	//return finalLists, nil
 }

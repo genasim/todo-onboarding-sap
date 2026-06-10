@@ -112,13 +112,13 @@ func (t *TasklistMembersRepo) GetMembersGroupedByListId(ctx context.Context, lis
 	for memberRows.Next() {
 		var user models.User
 		var listID string
-		if err := memberRows.Scan(&user.ID, &user.Email, &user.Name, &listID); err != nil {
+		if err = memberRows.Scan(&user.ID, &user.Email, &user.Name, &listID); err != nil {
 			return nil, fmt.Errorf("failed to scan member row: %w", err)
 		}
 		groupedMembers[listID] = append(groupedMembers[listID], user)
 	}
 
-	if err := memberRows.Err(); err != nil {
+	if err = memberRows.Err(); err != nil {
 		return nil, fmt.Errorf("error iterating over member rows: %w", err)
 	}
 

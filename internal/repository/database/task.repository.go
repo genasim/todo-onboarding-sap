@@ -90,6 +90,37 @@ func (repo *TaskRepository) FetchAllTasksForUser(ctx context.Context, userId str
 	return repo.fetchTasks(ctx, query, userId)
 }
 
+func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]models.Task, error) {
+	const query = `
+		SELECT id, creator_id, list_id, title, description, is_completed 
+		FROM tasks 
+		WHERE list_id = ANY($1);`
+
+	taskRows, err := repo.pool.Query(ctx, query, listIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch tasks for lists: %w", err)
+	}
+
+	groupedTasks := make(map[string][]models.Task)
+	for _, id := range listIDs {
+		groupedTasks[id] = []models.Task{}
+	}
+
+	for taskRows.Next() {
+		var task models.Task
+		if err = taskRows.Scan(&task.ID, &task.CreatorID, &task.ListID, &task.Title, &task.Description, &task.IsCompleted); err != nil {
+			return nil, fmt.Errorf("failed to scan task row: %w", err)
+		}
+		groupedTasks[task.ListID] = append(groupedTasks[task.ListID], task)
+	}
+
+	if err = taskRows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating over task rows for list grouping: %w", err)
+	}
+
+	return groupedTasks, nil
+}
+
 func (repo *TaskRepository) fetchTasks(ctx context.Context, query string, args ...any) ([]models.Task, error) {
 	rows, err := repo.pool.Query(ctx, query, args...)
 	if err != nil {

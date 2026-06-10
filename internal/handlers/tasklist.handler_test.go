@@ -65,7 +65,7 @@ func TestTaskListHandler_GetList(t *testing.T) {
 		req.SetPathValue("id", listId)
 		rr := httptest.NewRecorder()
 
-		listHandler.GetList(rr, req)
+		listHandler.GetTasklist(rr, req)
 
 		assert.Equal(t, http.StatusOK, rr.Code)
 		var list models.TaskList
