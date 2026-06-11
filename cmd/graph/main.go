@@ -47,10 +47,14 @@ func main() {
 	listRepo := database.NewTaskListRepo(pool)
 	listService := services.NewTaskListService(listRepo)
 
+	tasklistMembersRepo := database.NewTasklistMembersRepository(pool)
+	tasklistMembersService := services.NewTasklistMembersService(tasklistMembersRepo)
+
 	resolver := &graph.Resolver{}
 	resolver.SetTaskService(taskService)
 	resolver.SetTasklistService(listService)
 	resolver.SetUserService(userService)
+	resolver.SetTasklistMembersService(tasklistMembersService)
 
 	c := graph.Config{
 		Resolvers: resolver,
@@ -73,6 +77,7 @@ func main() {
 	http.Handle("/", playground.Handler("GraphQL playground", "/query"))
 	http.Handle("/graph", middleware.HttpContext(srv))
 
-	log.Printf("connect to http://localhost:%s/ for GraphQL playground", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	log.Printf("GraphQL server listening on http://localhost:%d/graph\n", envConfig.Port)
+	log.Printf("Connect to http://localhost:%d/ for GraphiQL playground", envConfig.Port)
+	log.Fatal(http.ListenAndServe("0.0.0.0:"+strconv.Itoa(envConfig.Port), nil))
 }

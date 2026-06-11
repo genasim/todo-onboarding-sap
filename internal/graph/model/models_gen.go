@@ -16,17 +16,20 @@ type Query struct {
 }
 
 type Task struct {
-	ID          string  `json:"id"`
-	ListID      string  `json:"listId"`
-	CreatorID   string  `json:"creatorId"`
-	Title       string  `json:"title"`
-	Description *string `json:"description,omitempty"`
-	IsCompleted bool    `json:"isCompleted"`
+	ID          string    `json:"id"`
+	ListID      string    `json:"listId"`
+	CreatorID   string    `json:"creatorId"`
+	Creator     *User     `json:"creator"`
+	Title       string    `json:"title"`
+	Description *string   `json:"description,omitempty"`
+	IsCompleted bool      `json:"isCompleted"`
+	Tasklist    *Tasklist `json:"tasklist"`
 }
 
 type Tasklist struct {
 	ID          string  `json:"id"`
 	OwnerID     string  `json:"ownerId"`
+	Owner       *User   `json:"owner"`
 	Title       string  `json:"title"`
 	Description *string `json:"description,omitempty"`
 	Members     []*User `json:"members"`
@@ -49,9 +52,11 @@ type UpdateTaskInput struct {
 }
 
 type User struct {
-	ID    string `json:"id"`
-	Email string `json:"email"`
-	Name  string `json:"name"`
+	ID        string      `json:"id"`
+	Email     string      `json:"email"`
+	Name      string      `json:"name"`
+	Tasks     []*Task     `json:"tasks"`
+	Tasklists []*Tasklist `json:"tasklists"`
 }
 
 type UserInput struct {

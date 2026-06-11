@@ -32,23 +32,32 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var err error
+	defer func() {
+		if err != nil {
+			respondWithError(w, http.StatusInternalServerError, err.Error())
+		}
+	}()
 	list, err := h.svc.CreateList(r.Context(), req.Title, req.Description, req.OwnerID)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	err = h.tasklistMembersService.AddUserToList(r.Context(), list.ID, list.OwnerID)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 
 	users, err := h.tasklistMembersService.GetListMembers(r.Context(), list.ID)
 	if err != nil {
-		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
 	list.Members = users
+
+	tasks, err := h.taskService.GetTasksForList(r.Context(), list.ID)
+	if err != nil {
+		return
+	}
+	list.Tasks = tasks
 
 	respondWithJSON(w, http.StatusCreated, list)
 }

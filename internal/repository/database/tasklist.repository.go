@@ -54,6 +54,30 @@ func (r *TaskListRepo) FetchByID(ctx context.Context, id string) (*models.TaskLi
 	return &list, nil
 }
 
+func (r *TaskListRepo) FetchByOwner(ctx context.Context, ownerID string) ([]models.TaskList, error) {
+	const query = "SELECT id, title, description, owner_id FROM task_lists WHERE owner_id = $1;"
+
+	rows, err := r.pool.Query(ctx, query, ownerID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch task lists by owner: %w", err)
+	}
+	defer rows.Close()
+
+	lists := []models.TaskList{}
+	for rows.Next() {
+		var list models.TaskList
+		if err := rows.Scan(&list.ID, &list.Title, &list.Description, &list.OwnerID); err != nil {
+			return nil, fmt.Errorf("failed to scan task list: %w", err)
+		}
+		lists = append(lists, list)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return lists, nil
+}
+
 func (r *TaskListRepo) Update(ctx context.Context, list *models.TaskList) error {
 	const query = `
 		UPDATE task_lists SET title = $1, description = $2, owner_id = $3

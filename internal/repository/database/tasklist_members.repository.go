@@ -71,7 +71,7 @@ func (t *TasklistMembersRepo) GetListMembers(ctx context.Context, listId string)
 
 func (t *TasklistMembersRepo) GetListsForMember(ctx context.Context, userId string) ([]models.TaskList, error) {
 	const query = `
-		SELECT * FROM tasklist_users_join AS j
+		SELECT tl.id, tl.owner_id, tl.title, tl.description FROM tasklist_users_join AS j
 		JOIN task_lists AS tl ON tl.id = j.list_id
 		WHERE j.user_id = $1;`
 

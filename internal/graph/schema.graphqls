@@ -2,20 +2,25 @@ type Task {
     id: ID!
     listId: String!
     creatorId: String!
+    creator: User!
     title: String!
     description: String
     isCompleted: Boolean!
+    tasklist: Tasklist!
 }
 
 type User {
     id: ID!
     email: String!
     name: String!
+    tasks: [Task!]!
+    tasklists: [Tasklist!]!
 }
 
 type Tasklist {
     id: ID!
     ownerId: String!
+    owner: User!
     title: String!
     description: String
     members: [User!]!
@@ -60,7 +65,6 @@ type Query {
 
     tasklist(id: ID!): Tasklist @isGithubUser
     tasklists: [Tasklist!]! @isGithubUser
-    listMembers(listId: ID!): [User!]! @isGithubUser
 }
 
 type Mutation {

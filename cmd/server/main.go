@@ -36,13 +36,16 @@ func main() {
 	taskService := services.NewTaskService(taskRepo)
 	taskHandler := handlers.NewTaskHandler(taskService)
 
+	tasklistMembersRepo := database.NewTasklistMembersRepository(pool)
+	tasklistMembersService := services.NewTasklistMembersService(tasklistMembersRepo)
+
 	listRepo := database.NewTaskListRepo(pool)
 	listService := services.NewTaskListService(listRepo)
-	listHandler := handlers.NewTaskListHandler(listService, taskService)
+	listHandler := handlers.NewTaskListHandler(listService, taskService, tasklistMembersService)
 
 	mux.HandleFunc("GET /api/tasklists/", listHandler.GetAllLists)
 	mux.HandleFunc("POST /api/tasklists/", listHandler.CreateList)
-	mux.HandleFunc("GET /api/tasklists/{id}/", listHandler.GetList)
+	mux.HandleFunc("GET /api/tasklists/{id}/", listHandler.GetTasklist)
 	mux.HandleFunc("DELETE /api/tasklists/{id}/", listHandler.DeleteTaskList)
 
 	mux.HandleFunc("GET /api/tasklists/{listId}/members/", listHandler.GetListMembers)

@@ -7,12 +7,16 @@ import (
 	"todo-sap-onboarding/internal/repository"
 )
 
-type TasklistRepository = repository.Repository[models.TaskListDto, models.TaskList]
+type TasklistRepository = interface {
+	repository.Repository[models.TaskListDto, models.TaskList]
+	FetchByOwner(ctx context.Context, ownerID string) ([]models.TaskList, error)
+}
 
 type TaskListService interface {
 	CreateList(ctx context.Context, name, description, ownerID string) (*models.TaskList, error)
 	GetList(ctx context.Context, listID string) (*models.TaskList, error)
 	GetLists(ctx context.Context) ([]models.TaskList, error)
+	GetListsByOwner(ctx context.Context, ownerID string) ([]models.TaskList, error)
 	DeleteList(ctx context.Context, listID string) (string, error)
 }
 
@@ -43,6 +47,13 @@ func (s *taskListService) GetList(ctx context.Context, listID string) (*models.T
 
 func (s *taskListService) GetLists(ctx context.Context) ([]models.TaskList, error) {
 	return s.listRepo.FetchAll(ctx)
+}
+
+func (s *taskListService) GetListsByOwner(ctx context.Context, ownerID string) ([]models.TaskList, error) {
+	if ownerID == "" {
+		return nil, errors.New("cannot fetch task lists based on empty owner ID")
+	}
+	return s.listRepo.FetchByOwner(ctx, ownerID)
 }
 
 func (s *taskListService) DeleteList(ctx context.Context, listID string) (string, error) {

@@ -199,3 +199,17 @@ models:
         resolver: true
       members:
         resolver: true
+      owner:
+        resolver: true
+  User:
+    fields:
+      tasks:
+        resolver: true
+      tasklists:
+        resolver: true
+  Task:
+    fields:
+      tasklist:
+        resolver: true
+      creator:
+        resolver: true
