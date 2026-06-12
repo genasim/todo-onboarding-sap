@@ -9,21 +9,21 @@ import (
 
 type TaskRepository interface {
 	repository.Repository[models.TaskDto, models.Task]
-	FetchAllTasksForList(ctx context.Context, listId string) ([]models.Task, error)
-	FetchAllTasksForUser(ctx context.Context, userId string) ([]models.Task, error)
-	FetchTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]models.Task, error)
+	FetchAllTasksForList(ctx context.Context, listId string) ([]*models.Task, error)
+	FetchAllTasksForUser(ctx context.Context, userId string) ([]*models.Task, error)
+	FetchTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error)
 }
 
 type TaskService interface {
 	CreateTask(ctx context.Context, title, listId, creatorId, description string) (*models.Task, error)
 	GetTask(ctx context.Context, id string) (*models.Task, error)
-	GetTasksByIDs(ctx context.Context, taskIDs []string) ([]models.Task, error)
+	GetTasksBulkedByIDs(ctx context.Context, taskIDs []string) ([]*models.Task, []error)
 	UpdateTask(ctx context.Context, task *models.Task) error
 	DeleteTask(ctx context.Context, id string) (string, error)
-	GetTasks(ctx context.Context) ([]models.Task, error)
-	GetTasksForList(ctx context.Context, listId string) ([]models.Task, error)
-	GetTasksForUser(ctx context.Context, userId string) ([]models.Task, error)
-	GetTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]models.Task, error)
+	GetTasks(ctx context.Context) ([]*models.Task, error)
+	GetTasksForList(ctx context.Context, listId string) ([]*models.Task, error)
+	GetTasksForUser(ctx context.Context, userId string) ([]*models.Task, error)
+	GetTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error)
 }
 
 type TaskServiceImpl struct {
@@ -51,9 +51,9 @@ func (s *TaskServiceImpl) GetTask(ctx context.Context, id string) (*models.Task,
 	return s.taskRepo.FetchByID(ctx, id)
 }
 
-func (s *TaskServiceImpl) GetTasksByIDs(ctx context.Context, taskIDs []string) ([]models.Task, error) {
+func (s *TaskServiceImpl) GetTasksBulkedByIDs(ctx context.Context, taskIDs []string) ([]*models.Task, []error) {
 	if len(taskIDs) == 0 {
-		return []models.Task{}, nil
+		return []*models.Task{}, nil
 	}
 	return s.taskRepo.FetchByIDsBulk(ctx, taskIDs)
 }
@@ -72,30 +72,30 @@ func (s *TaskServiceImpl) DeleteTask(ctx context.Context, id string) (string, er
 	return s.taskRepo.Delete(ctx, id)
 }
 
-func (s *TaskServiceImpl) GetTasks(ctx context.Context) ([]models.Task, error) {
+func (s *TaskServiceImpl) GetTasks(ctx context.Context) ([]*models.Task, error) {
 	return s.taskRepo.FetchAll(ctx)
 }
 
-func (s *TaskServiceImpl) GetTasksForList(ctx context.Context, listId string) ([]models.Task, error) {
+func (s *TaskServiceImpl) GetTasksForList(ctx context.Context, listId string) ([]*models.Task, error) {
 	if listId == "" {
 		return nil, errors.New("could not get tasks for list: empty list ID")
 	}
 	return s.taskRepo.FetchAllTasksForList(ctx, listId)
 }
 
-func (s *TaskServiceImpl) GetTasksForUser(ctx context.Context, userId string) ([]models.Task, error) {
+func (s *TaskServiceImpl) GetTasksForUser(ctx context.Context, userId string) ([]*models.Task, error) {
 	if userId == "" {
 		return nil, errors.New("could not get tasks for user: empty user ID")
 	}
 	return s.taskRepo.FetchAllTasksForUser(ctx, userId)
 }
 
-func (s *TaskServiceImpl) GetTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]models.Task, error) {
+func (s *TaskServiceImpl) GetTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error) {
 	if listIDs == nil {
 		return nil, errors.New("cannot return tasks for nil slice of lists")
 	}
 	if len(listIDs) == 0 {
-		return map[string][]models.Task{}, nil
+		return map[string][]*models.Task{}, nil
 	}
 	return s.taskRepo.FetchTasksGroupedByListId(ctx, listIDs)
 }

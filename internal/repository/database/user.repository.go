@@ -64,28 +64,49 @@ func (repo UserRepository) Delete(ctx context.Context, userId string) (deleted s
 	return userId, err
 }
 
-func (repo UserRepository) FetchAll(ctx context.Context) ([]models.User, error) {
+func (repo UserRepository) FetchByIDsBulk(ctx context.Context, ids []string) (users []*models.User, userErrors []error) {
+	const query = "SELECT id, name, email FROM users WHERE id = ANY($1);"
+	rows, err := repo.pool.Query(ctx, query, ids)
+	if err != nil {
+		return nil, []error{err}
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var user models.User
+		if err = rows.Scan(&user.ID, &user.Name, &user.Email); err != nil {
+			users = append(users, nil)
+			userErrors = append(userErrors, err)
+		} else {
+			users = append(users, &user)
+			userErrors = append(userErrors, nil)
+		}
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, []error{err}
+	}
+
+	return
+}
+
+func (repo UserRepository) FetchAll(ctx context.Context) ([]*models.User, error) {
 	const query = "SELECT id, name, email FROM users;"
 	return repo.fetchAll(ctx, query)
 }
 
-func (repo UserRepository) FetchByIDsBulk(ctx context.Context, ids []string) ([]models.User, error) {
-	const query = "SELECT id, name, email FROM users WHERE id = ANY($1);"
-	return repo.fetchAll(ctx, query, ids)
-}
-
-func (repo UserRepository) fetchAll(ctx context.Context, query string, args ...any) ([]models.User, error) {
+func (repo UserRepository) fetchAll(ctx context.Context, query string, args ...any) ([]*models.User, error) {
 	rows, err := repo.pool.Query(ctx, query, args)
 	if err != nil {
 		return nil, fmt.Errorf("could not fetch all users: %w", err)
 	}
 	defer rows.Close()
 
-	users := []models.User{}
+	users := []*models.User{}
 	for rows.Next() {
 		var user models.User
 		if err := rows.Scan(&user.ID, &user.Name, &user.Email); err == nil {
-			users = append(users, user)
+			users = append(users, &user)
 		}
 	}
 	if err := rows.Err(); err != nil {

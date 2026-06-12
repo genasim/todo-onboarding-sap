@@ -87,12 +87,12 @@ func (h *TaskListHandler) GetTasklist(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TaskListHandler) GetAllLists(w http.ResponseWriter, r *http.Request) {
-	fetchAll(w, func() ([]models.TaskList, error) {
+	fetchAll(w, func() ([]*models.TaskList, error) {
 		lists, err := h.svc.GetLists(r.Context())
 		if err != nil {
 			return nil, fmt.Errorf("could not fetch tasklists data: %w", err)
 		}
-		listIDs := lo.Map(lists, func(item models.TaskList, _ int) string {
+		listIDs := lo.Map(lists, func(item *models.TaskList, _ int) string {
 			return item.ID
 		})
 

@@ -53,9 +53,30 @@ func (repo *TaskRepository) FetchByID(ctx context.Context, id string) (*models.T
 	return &task, nil
 }
 
-func (repo *TaskRepository) FetchByIDsBulk(ctx context.Context, ids []string) ([]models.Task, error) {
+func (repo *TaskRepository) FetchByIDsBulk(ctx context.Context, ids []string) (tasks []*models.Task, taskErrors []error) {
 	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks WHERE id = ANY($1);"
-	return repo.fetchTasks(ctx, query, ids)
+	rows, err := repo.pool.Query(ctx, query, ids)
+	if err != nil {
+		return nil, []error{err}
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var task models.Task
+		if err := rows.Scan(&task.ID, &task.ListID, &task.CreatorID, &task.Title, &task.Description, &task.IsCompleted); err != nil {
+			tasks = append(tasks, nil)
+			taskErrors = append(taskErrors, err)
+		} else {
+			tasks = append(tasks, &task)
+			taskErrors = append(taskErrors, nil)
+		}
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, []error{err}
+	}
+
+	return
 }
 
 func (repo *TaskRepository) Update(ctx context.Context, entity *models.Task) error {
@@ -80,22 +101,22 @@ func (repo *TaskRepository) Delete(ctx context.Context, id string) (string, erro
 	return id, nil
 }
 
-func (repo *TaskRepository) FetchAll(ctx context.Context) ([]models.Task, error) {
+func (repo *TaskRepository) FetchAll(ctx context.Context) ([]*models.Task, error) {
 	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks"
 	return repo.fetchTasks(ctx, query)
 }
 
-func (repo *TaskRepository) FetchAllTasksForList(ctx context.Context, listId string) ([]models.Task, error) {
+func (repo *TaskRepository) FetchAllTasksForList(ctx context.Context, listId string) ([]*models.Task, error) {
 	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks WHERE list_id = $1"
 	return repo.fetchTasks(ctx, query, listId)
 }
 
-func (repo *TaskRepository) FetchAllTasksForUser(ctx context.Context, userId string) ([]models.Task, error) {
+func (repo *TaskRepository) FetchAllTasksForUser(ctx context.Context, userId string) ([]*models.Task, error) {
 	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks WHERE creator_id = $1"
 	return repo.fetchTasks(ctx, query, userId)
 }
 
-func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]models.Task, error) {
+func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error) {
 	const query = `
 		SELECT id, creator_id, list_id, title, description, is_completed 
 		FROM tasks 
@@ -106,9 +127,9 @@ func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listI
 		return nil, fmt.Errorf("failed to fetch tasks for lists: %w", err)
 	}
 
-	groupedTasks := make(map[string][]models.Task)
+	groupedTasks := make(map[string][]*models.Task)
 	for _, id := range listIDs {
-		groupedTasks[id] = []models.Task{}
+		groupedTasks[id] = []*models.Task{}
 	}
 
 	for _, task := range tasks {
@@ -117,26 +138,25 @@ func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listI
 	return groupedTasks, nil
 }
 
-func (repo *TaskRepository) fetchTasks(ctx context.Context, query string, args ...any) ([]models.Task, error) {
+func (repo *TaskRepository) fetchTasks(ctx context.Context, query string, args ...any) ([]*models.Task, error) {
 	rows, err := repo.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 
-	tasks := []models.Task{}
+	tasks := []*models.Task{}
 	for rows.Next() {
 		var task models.Task
 		if err := rows.Scan(&task.ID, &task.ListID, &task.CreatorID, &task.Title, &task.Description, &task.IsCompleted); err != nil {
 			return nil, err
 		}
-		tasks = append(tasks, task)
+		tasks = append(tasks, &task)
 	}
 
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}
 
-	return tasks, rows.Err()
-
+	return tasks, nil
 }

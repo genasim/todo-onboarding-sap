@@ -62,7 +62,7 @@ func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
-	fetchAll(w, func() ([]models.Task, error) {
+	fetchAll(w, func() ([]*models.Task, error) {
 		return h.service.GetTasks(r.Context())
 	})
 }

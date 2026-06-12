@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func fetchById[T any](w http.ResponseWriter, fetcher func() (T, error)) {
+func fetchById[T any](w http.ResponseWriter, fetcher func() (*T, error)) {
 	object, err := fetcher()
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -20,7 +20,7 @@ func fetchById[T any](w http.ResponseWriter, fetcher func() (T, error)) {
 	respondWithJSON(w, http.StatusOK, object)
 }
 
-func fetchAll[T any](w http.ResponseWriter, fetcher func() ([]T, error)) {
+func fetchAll[T any](w http.ResponseWriter, fetcher func() ([]*T, error)) {
 	list, err := fetcher()
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
