@@ -53,29 +53,29 @@ func (repo UserRepository) FetchByID(ctx context.Context, id string) (*models.Us
 }
 
 func (repo UserRepository) Update(ctx context.Context, entity *models.User) error {
-	const query = `
-		UPDATE users SET name = $1, email = $2 WHERE id = $3
-	`
-
+	const query = "UPDATE users SET name = $1, email = $2 WHERE id = $3;"
 	_, err := repo.pool.Exec(ctx, query, entity.Name, entity.Email, entity.ID)
 	return err
 }
 
 func (repo UserRepository) Delete(ctx context.Context, userId string) (deleted string, err error) {
-	const query = `
-		DELETE FROM users WHERE id = $1;
-	`
-
+	const query = "DELETE FROM users WHERE id = $1;"
 	_, err = repo.pool.Exec(ctx, query, userId)
 	return userId, err
 }
 
 func (repo UserRepository) FetchAll(ctx context.Context) ([]models.User, error) {
-	const query = `
-		SELECT id, name, email FROM users;
-	`
+	const query = "SELECT id, name, email FROM users;"
+	return repo.fetchAll(ctx, query)
+}
 
-	rows, err := repo.pool.Query(ctx, query)
+func (repo UserRepository) FetchByIDsBulk(ctx context.Context, ids []string) ([]models.User, error) {
+	const query = "SELECT id, name, email FROM users WHERE id = ANY($1);"
+	return repo.fetchAll(ctx, query, ids)
+}
+
+func (repo UserRepository) fetchAll(ctx context.Context, query string, args ...any) ([]models.User, error) {
+	rows, err := repo.pool.Query(ctx, query, args)
 	if err != nil {
 		return nil, fmt.Errorf("could not fetch all users: %w", err)
 	}
@@ -88,5 +88,8 @@ func (repo UserRepository) FetchAll(ctx context.Context) ([]models.User, error) 
 			users = append(users, user)
 		}
 	}
-	return users, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return users, nil
 }

@@ -54,6 +54,16 @@ func (r *TaskListRepo) FetchByID(ctx context.Context, id string) (*models.TaskLi
 	return &list, nil
 }
 
+func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) {
+	const listsQuery = "SELECT id, title, description, owner_id FROM task_lists;"
+	return r.fetchAll(ctx, listsQuery)
+}
+
+func (r *TaskListRepo) FetchByIDsBulk(ctx context.Context, ids []string) ([]models.TaskList, error) {
+	const query = "SELECT id, title, description, owner_id FROM task_lists WHERE id = ANY($1);"
+	return r.fetchAll(ctx, query, ids)
+}
+
 func (r *TaskListRepo) FetchByOwner(ctx context.Context, ownerID string) ([]models.TaskList, error) {
 	const query = "SELECT id, title, description, owner_id FROM task_lists WHERE owner_id = $1;"
 
@@ -97,11 +107,10 @@ func (r *TaskListRepo) Delete(ctx context.Context, tasklistID string) (string, e
 	return tasklistID, nil
 }
 
-func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) {
-	const listsQuery = "SELECT id, title, description, owner_id FROM task_lists;"
-	rows, err := r.pool.Query(ctx, listsQuery)
+func (r *TaskListRepo) fetchAll(ctx context.Context, query string, args ...any) ([]models.TaskList, error) {
+	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch task lists: %w", err)
+		return nil, fmt.Errorf("failed to fetch task lists by ids: %w", err)
 	}
 	defer rows.Close()
 
@@ -111,8 +120,6 @@ func (r *TaskListRepo) FetchAll(ctx context.Context) ([]models.TaskList, error) 
 		if err := rows.Scan(&list.ID, &list.Title, &list.Description, &list.OwnerID); err != nil {
 			return nil, fmt.Errorf("failed to scan task list: %w", err)
 		}
-		list.Members = []models.User{}
-		list.Tasks = []models.Task{}
 		lists = append(lists, list)
 	}
 	if err := rows.Err(); err != nil {

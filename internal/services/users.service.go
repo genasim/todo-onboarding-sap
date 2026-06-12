@@ -11,6 +11,7 @@ type UserService interface {
 	CreateUser(ctx context.Context, name, email string) (*models.User, error)
 	GetUser(ctx context.Context, userId string) (*models.User, error)
 	GetUsers(ctx context.Context) ([]models.User, error)
+	GetUsersByIDs(ctx context.Context, userIDs []string) ([]models.User, error)
 	UpdateUser(ctx context.Context, user models.User) error
 	DeleteUser(ctx context.Context, userId string) (string, error)
 }
@@ -42,6 +43,13 @@ func (s *userService) GetUser(ctx context.Context, userId string) (*models.User,
 
 func (s *userService) GetUsers(ctx context.Context) ([]models.User, error) {
 	return s.repo.FetchAll(ctx)
+}
+
+func (s *userService) GetUsersByIDs(ctx context.Context, userIDs []string) ([]models.User, error) {
+	if len(userIDs) == 0 {
+		return []models.User{}, nil
+	}
+	return s.repo.FetchByIDsBulk(ctx, userIDs)
 }
 
 func (s *userService) UpdateUser(ctx context.Context, user models.User) error {

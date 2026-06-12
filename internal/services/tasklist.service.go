@@ -16,6 +16,7 @@ type TaskListService interface {
 	CreateList(ctx context.Context, name, description, ownerID string) (*models.TaskList, error)
 	GetList(ctx context.Context, listID string) (*models.TaskList, error)
 	GetLists(ctx context.Context) ([]models.TaskList, error)
+	GetListsByIDs(ctx context.Context, listIDs []string) ([]models.TaskList, error)
 	GetListsByOwner(ctx context.Context, ownerID string) ([]models.TaskList, error)
 	DeleteList(ctx context.Context, listID string) (string, error)
 }
@@ -47,6 +48,13 @@ func (s *taskListService) GetList(ctx context.Context, listID string) (*models.T
 
 func (s *taskListService) GetLists(ctx context.Context) ([]models.TaskList, error) {
 	return s.listRepo.FetchAll(ctx)
+}
+
+func (s *taskListService) GetListsByIDs(ctx context.Context, listIDs []string) ([]models.TaskList, error) {
+	if len(listIDs) == 0 {
+		return []models.TaskList{}, nil
+	}
+	return s.listRepo.FetchByIDsBulk(ctx, listIDs)
 }
 
 func (s *taskListService) GetListsByOwner(ctx context.Context, ownerID string) ([]models.TaskList, error) {
