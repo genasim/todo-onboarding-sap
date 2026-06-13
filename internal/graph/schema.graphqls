@@ -1,6 +1,6 @@
 type Task {
     id: ID!
-    listId: String!
+    listIDs: String!
     creatorId: String!
     creator: User!
     title: String!
@@ -33,7 +33,7 @@ input UserInput {
 }
 
 input UpdateTaskInput {
-    listId: String!
+    listIDs: String!
     creatorId: String!
     title: String!
     description: String
@@ -41,7 +41,7 @@ input UpdateTaskInput {
 }
 
 input CreateTaskInput {
-    listId: String!
+    listIDs: String!
     creatorId: String!
     title: String!
     description: String
@@ -70,8 +70,8 @@ type Query {
 type Mutation {
     createTasklist(input: TasklistInput!): Tasklist! @isGithubUser
     deleteTasklist(id: ID!): ID! @isGithubUser
-    addMemberToList(listId: ID!, userId: ID!): Boolean! @isGithubUser
-    removeMemberFromList(listId: ID!, userId: ID!): Boolean! @isGithubUser
+    addMemberToList(listIDs: ID!, userId: ID!): Boolean! @isGithubUser
+    removeMemberFromList(listIDs: ID!, userId: ID!): Boolean! @isGithubUser
 
     createUser: User! @isGithubUser
     deleteUser(id: ID!): ID! @isGithubUser

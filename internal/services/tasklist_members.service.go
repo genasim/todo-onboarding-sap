@@ -9,8 +9,7 @@ import (
 type TasklistMembersRepository interface {
 	AddMembersToList(ctx context.Context, listID string, userIDs []string) error
 	RemoveMembersFromList(ctx context.Context, listID string, userIDs []string) error
-	GetListMembers(ctx context.Context, listId string) ([]*models.User, error)
-	GetListsForMember(ctx context.Context, userId string) ([]*models.TaskList, error)
+	GetListsGroupedByMemberId(ctx context.Context, memberIDs []string) (map[string][]*models.TaskList, error)
 	GetMembersGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.User, error)
 }
 
@@ -20,8 +19,8 @@ type TasklistMembersService interface {
 	RemoveUsersFromList(ctx context.Context, listID string, userIDs []string) error
 	RemoveUserFromList(ctx context.Context, listID, userID string) error
 	GetListMembers(ctx context.Context, listId string) ([]*models.User, error)
-	GetListsForMember(ctx context.Context, userId string) ([]*models.TaskList, error)
-	GetUsersGroupedByListId(ctx context.Context, listId []string) (map[string][]*models.User, error)
+	GetListsGroupedByMemberId(ctx context.Context, userIDs []string) (map[string][]*models.TaskList, error)
+	GetUsersGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.User, error)
 }
 
 type TasklistMembersServiceImpl struct {
@@ -72,14 +71,18 @@ func (t *TasklistMembersServiceImpl) GetListMembers(ctx context.Context, listId 
 	if listId == "" {
 		return nil, errors.New("could not get list users: empty list ID")
 	}
-	return t.tasklistMembersRepo.GetListMembers(ctx, listId)
+	listsMap, err := t.tasklistMembersRepo.GetMembersGroupedByListId(ctx, []string{listId})
+	return listsMap[listId], err
 }
 
-func (t *TasklistMembersServiceImpl) GetListsForMember(ctx context.Context, userId string) ([]*models.TaskList, error) {
-	if userId == "" {
-		return nil, errors.New("could not get lists for user: empty user ID")
+func (t *TasklistMembersServiceImpl) GetListsGroupedByMemberId(ctx context.Context, userIDs []string) (map[string][]*models.TaskList, error) {
+	if userIDs == nil {
+		return nil, errors.New("could not get lists for nil slice of members")
 	}
-	return t.tasklistMembersRepo.GetListsForMember(ctx, userId)
+	if len(userIDs) == 0 {
+		return map[string][]*models.TaskList{}, nil
+	}
+	return t.tasklistMembersRepo.GetListsGroupedByMemberId(ctx, userIDs)
 }
 
 func (t *TasklistMembersServiceImpl) GetUsersGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.User, error) {

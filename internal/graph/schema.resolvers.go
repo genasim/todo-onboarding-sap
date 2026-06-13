@@ -196,7 +196,6 @@ func (r *queryResolver) Tasklists(ctx context.Context) ([]*graphModel.Tasklist, 
 
 // Creator is the resolver for the creator field.
 func (r *taskResolver) Creator(ctx context.Context, obj *graphModel.Task) (*graphModel.User, error) {
-	//creator, err := r.userService.GetUser(ctx, obj.CreatorID)
 	creator, err := loadersFor(ctx).UserLoader.Load(ctx, obj.CreatorID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get creator of task with id %s: %w", obj.ID, err)
@@ -206,7 +205,6 @@ func (r *taskResolver) Creator(ctx context.Context, obj *graphModel.Task) (*grap
 
 // Tasklist is the resolver for the tasklist field.
 func (r *taskResolver) Tasklist(ctx context.Context, obj *graphModel.Task) (*graphModel.Tasklist, error) {
-	//list, err := r.tasklistService.GetList(ctx, obj.ListID)
 	list, err := loadersFor(ctx).TaskListLoader.Load(ctx, obj.ListID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tasklist for task with id %s: %w", obj.ID, err)
@@ -216,42 +214,34 @@ func (r *taskResolver) Tasklist(ctx context.Context, obj *graphModel.Task) (*gra
 
 // Owner is the resolver for the owner field.
 func (r *tasklistResolver) Owner(ctx context.Context, obj *graphModel.Tasklist) (*graphModel.User, error) {
-	creator, err := r.userService.GetUser(ctx, obj.OwnerID)
+	creator, err := loadersFor(ctx).UserLoader.Load(ctx, obj.OwnerID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get creator of tasklist with id %s: %w", obj.ID, err)
 	}
-	return new(models.UserToGraphql(creator)), nil
+	return creator, nil
 }
 
 // Members is the resolver for the members field.
 func (r *tasklistResolver) Members(ctx context.Context, obj *graphModel.Tasklist) ([]*graphModel.User, error) {
-	// This needs a new dataloader
-	members, err := r.tasklistMembersService.GetListMembers(ctx, obj.ID)
+	members, err := loadersFor(ctx).TasklistMembersLoader.Load(ctx, obj.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get list members: %w", err)
 	}
-
-	return lo.Map(members, func(user *models.User, _ int) *graphModel.User {
-		return new(models.UserToGraphql(user))
-	}), nil
+	return members, nil
 }
 
 // Tasks is the sub-resolver for the tasks field of [graphModel.Tasklist].
 func (r *tasklistResolver) Tasks(ctx context.Context, obj *graphModel.Tasklist) ([]*graphModel.Task, error) {
-	// This needs a new dataloader
-	tasks, err := r.taskService.GetTasksForList(ctx, obj.ID)
+	tasks, err := loadersFor(ctx).TasklistTasksLoader.Load(ctx, obj.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tasks for list: %w", err)
 	}
+	return tasks, nil
 
-	return lo.Map(tasks, func(task *models.Task, _ int) *graphModel.Task {
-		return new(models.TaskToGraphql(task))
-	}), nil
 }
 
 // Tasks is the resolver for the tasks field.
 func (r *userResolver) Tasks(ctx context.Context, obj *graphModel.User) ([]*graphModel.Task, error) {
-	//tasks, err := r.taskService.GetTasksForUser(ctx, obj.ID)
 	tasks, err := loadersFor(ctx).UserTasksLoader.Load(ctx, obj.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tasks for user: %w", err)
@@ -261,13 +251,11 @@ func (r *userResolver) Tasks(ctx context.Context, obj *graphModel.User) ([]*grap
 
 // Tasklists is the resolver for the tasklists field.
 func (r *userResolver) Tasklists(ctx context.Context, obj *graphModel.User) ([]*graphModel.Tasklist, error) {
-	lists, err := r.tasklistService.GetListsByOwner(ctx, obj.ID)
+	lists, err := loadersFor(ctx).UserTasklistsLoader.Load(ctx, obj.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get lists for member: %w", err)
 	}
-	return lo.Map(lists, func(list *models.TaskList, _ int) *graphModel.Tasklist {
-		return new(models.TaskListToGraphql(list))
-	}), nil
+	return lists, nil
 }
 
 // Mutation returns MutationResolver implementation.

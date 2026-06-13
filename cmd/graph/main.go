@@ -83,7 +83,7 @@ func main() {
 	})
 
 	http.Handle("/", playground.Handler("GraphQL playground", "/query"))
-	http.Handle("/graph", middleware.With(srv, middleware.HttpContext, middleware.Dataloaders(taskService, listService, userService)))
+	http.Handle("/graph", middleware.With(srv, middleware.HttpContext, middleware.Dataloaders(taskService, listService, userService, tasklistMembersService)))
 
 	log.Printf("GraphQL server listening on http://localhost:%d/graph\n", envConfig.Port)
 	log.Printf("Connect to http://localhost:%d/ for GraphiQL playground", envConfig.Port)

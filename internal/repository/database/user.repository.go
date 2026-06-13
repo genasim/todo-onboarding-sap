@@ -96,7 +96,7 @@ func (repo UserRepository) FetchAll(ctx context.Context) ([]*models.User, error)
 }
 
 func (repo UserRepository) fetchAll(ctx context.Context, query string, args ...any) ([]*models.User, error) {
-	rows, err := repo.pool.Query(ctx, query, args)
+	rows, err := repo.pool.Query(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not fetch all users: %w", err)
 	}

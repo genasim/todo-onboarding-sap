@@ -118,7 +118,7 @@ func (repo *TaskRepository) FetchAllTasksForUser(ctx context.Context, userId str
 
 func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error) {
 	const query = `
-		SELECT id, creator_id, list_id, title, description, is_completed 
+		SELECT id, list_id, creator_id, title, description, is_completed 
 		FROM tasks 
 		WHERE list_id = ANY($1);`
 
@@ -140,7 +140,7 @@ func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listI
 
 func (repo *TaskRepository) FetchTasksGroupedByCreatorId(ctx context.Context, userIDs []string) (map[string][]*models.Task, error) {
 	const query = `
-		SELECT id, creator_id, list_id, title, description, is_completed 
+		SELECT id, list_id, creator_id, title, description, is_completed 
 		FROM tasks 
 		WHERE creator_id = ANY($1);`
 
