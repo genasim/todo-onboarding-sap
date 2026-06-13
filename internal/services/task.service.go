@@ -12,6 +12,7 @@ type TaskRepository interface {
 	FetchAllTasksForList(ctx context.Context, listId string) ([]*models.Task, error)
 	FetchAllTasksForUser(ctx context.Context, userId string) ([]*models.Task, error)
 	FetchTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error)
+	FetchTasksGroupedByCreatorId(ctx context.Context, userIDs []string) (map[string][]*models.Task, error)
 }
 
 type TaskService interface {
@@ -24,6 +25,7 @@ type TaskService interface {
 	GetTasksForList(ctx context.Context, listId string) ([]*models.Task, error)
 	GetTasksForUser(ctx context.Context, userId string) ([]*models.Task, error)
 	GetTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error)
+	GetTasksGroupedByCreatorId(ctx context.Context, userIDs []string) (map[string][]*models.Task, error)
 }
 
 type TaskServiceImpl struct {
@@ -98,4 +100,14 @@ func (s *TaskServiceImpl) GetTasksGroupedByListId(ctx context.Context, listIDs [
 		return map[string][]*models.Task{}, nil
 	}
 	return s.taskRepo.FetchTasksGroupedByListId(ctx, listIDs)
+}
+
+func (s *TaskServiceImpl) GetTasksGroupedByCreatorId(ctx context.Context, userIDs []string) (map[string][]*models.Task, error) {
+	if userIDs == nil {
+		return nil, errors.New("cannot return tasks for nil slice of users")
+	}
+	if len(userIDs) == 0 {
+		return map[string][]*models.Task{}, nil
+	}
+	return s.taskRepo.FetchTasksGroupedByCreatorId(ctx, userIDs)
 }

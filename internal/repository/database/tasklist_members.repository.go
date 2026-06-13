@@ -47,7 +47,7 @@ func (t *TasklistMembersRepo) RemoveMembersFromList(ctx context.Context, listID 
 	return nil
 }
 
-func (t *TasklistMembersRepo) GetListMembers(ctx context.Context, listId string) ([]models.User, error) {
+func (t *TasklistMembersRepo) GetListMembers(ctx context.Context, listId string) ([]*models.User, error) {
 	const query = `
 		SELECT u.id, u.email, u.name FROM tasklist_users_join
 		JOIN users AS u ON tasklist_users_join.user_id = u.id
@@ -59,17 +59,17 @@ func (t *TasklistMembersRepo) GetListMembers(ctx context.Context, listId string)
 	}
 	defer rows.Close()
 
-	users := []models.User{}
+	users := []*models.User{}
 	for rows.Next() {
 		var user models.User
 		if err := rows.Scan(&user.ID, &user.Email, &user.Name); err == nil {
-			users = append(users, user)
+			users = append(users, &user)
 		}
 	}
 	return users, rows.Err()
 }
 
-func (t *TasklistMembersRepo) GetListsForMember(ctx context.Context, userId string) ([]models.TaskList, error) {
+func (t *TasklistMembersRepo) GetListsForMember(ctx context.Context, userId string) ([]*models.TaskList, error) {
 	const query = `
 		SELECT tl.id, tl.owner_id, tl.title, tl.description FROM tasklist_users_join AS j
 		JOIN task_lists AS tl ON tl.id = j.list_id
@@ -81,17 +81,17 @@ func (t *TasklistMembersRepo) GetListsForMember(ctx context.Context, userId stri
 	}
 	defer rows.Close()
 
-	lists := []models.TaskList{}
+	lists := []*models.TaskList{}
 	for rows.Next() {
 		var list models.TaskList
 		if err := rows.Scan(&list.ID, &list.OwnerID, &list.Title, &list.Description); err == nil {
-			lists = append(lists, list)
+			lists = append(lists, &list)
 		}
 	}
 	return lists, rows.Err()
 }
 
-func (t *TasklistMembersRepo) GetMembersGroupedByListId(ctx context.Context, listIDs []string) (map[string][]models.User, error) {
+func (t *TasklistMembersRepo) GetMembersGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.User, error) {
 	const query = `
 		SELECT u.id, u.email, u.name, j.list_id
 		FROM users u
@@ -104,9 +104,9 @@ func (t *TasklistMembersRepo) GetMembersGroupedByListId(ctx context.Context, lis
 	}
 	defer memberRows.Close()
 
-	groupedMembers := make(map[string][]models.User)
+	groupedMembers := make(map[string][]*models.User)
 	for _, listID := range listIDs {
-		groupedMembers[listID] = []models.User{}
+		groupedMembers[listID] = []*models.User{}
 	}
 
 	for memberRows.Next() {
@@ -115,7 +115,7 @@ func (t *TasklistMembersRepo) GetMembersGroupedByListId(ctx context.Context, lis
 		if err = memberRows.Scan(&user.ID, &user.Email, &user.Name, &listID); err != nil {
 			return nil, fmt.Errorf("failed to scan member row: %w", err)
 		}
-		groupedMembers[listID] = append(groupedMembers[listID], user)
+		groupedMembers[listID] = append(groupedMembers[listID], &user)
 	}
 
 	if err = memberRows.Err(); err != nil {

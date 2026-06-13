@@ -138,6 +138,28 @@ func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listI
 	return groupedTasks, nil
 }
 
+func (repo *TaskRepository) FetchTasksGroupedByCreatorId(ctx context.Context, userIDs []string) (map[string][]*models.Task, error) {
+	const query = `
+		SELECT id, creator_id, list_id, title, description, is_completed 
+		FROM tasks 
+		WHERE creator_id = ANY($1);`
+
+	tasks, err := repo.fetchTasks(ctx, query, userIDs)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch tasks for users: %w", err)
+	}
+
+	groupedTasks := make(map[string][]*models.Task)
+	for _, id := range userIDs {
+		groupedTasks[id] = []*models.Task{}
+	}
+
+	for _, task := range tasks {
+		groupedTasks[task.CreatorID] = append(groupedTasks[task.CreatorID], task)
+	}
+	return groupedTasks, nil
+}
+
 func (repo *TaskRepository) fetchTasks(ctx context.Context, query string, args ...any) ([]*models.Task, error) {
 	rows, err := repo.pool.Query(ctx, query, args...)
 	if err != nil {

@@ -28,7 +28,7 @@ func NewUserDto(name, email string) *UserDto {
 	}
 }
 
-func UserToGraphql(user User) model.User {
+func UserToGraphql(user *User) model.User {
 	return model.User{
 		ID:    user.ID,
 		Email: user.Email,

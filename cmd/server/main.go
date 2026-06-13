@@ -15,12 +15,19 @@ import (
 )
 
 func main() {
-	envConfig := config.LoadEnvVars("TODO_SERVER_HTTP_PORT")
+	//envConfig := config.LoadEnvVars("TODO_SERVER_HTTP_PORT")
+	c := &config.Config{
+		Port:       3050,
+		DBHost:     "localhost",
+		DBUser:     "genasim",
+		DBPassword: "12345678",
+		DBName:     "todo-onboarding",
+	}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	pool, err := db.Connect(ctx, envConfig)
+	pool, err := db.Connect(ctx, c)
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
@@ -74,7 +81,7 @@ func main() {
 		fmt.Print("Server is starting ... ")
 		close(ready)
 		errChan <- http.ListenAndServe(
-			"0.0.0.0:"+strconv.Itoa(envConfig.Port), httpRouter,
+			"0.0.0.0:"+strconv.Itoa(c.Port), httpRouter,
 		)
 	}()
 
@@ -83,7 +90,7 @@ func main() {
 	fmt.Printf(`|===========================================|
 |   Http server is listening on port %d
 |===========================================|
-`, envConfig.Port)
+`, c.Port)
 	if err := <-errChan; err != nil {
 		log.Fatal(err)
 	}
