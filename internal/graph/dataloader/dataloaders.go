@@ -2,6 +2,7 @@ package dataloaders
 
 import (
 	"context"
+	"fmt"
 	"time"
 	graphModels "todo-sap-onboarding/internal/graph/model"
 	"todo-sap-onboarding/internal/models"
@@ -45,94 +46,78 @@ func NewLoaders(taskService services.TaskService, tasklistService services.TaskL
 }
 
 func newUserBatcher(service services.UserService) Batcher[*graphModels.User] {
-	return func(ctx context.Context, keys []string) ([]*graphModels.User, []error) {
-		users, errors := service.GetUsersByIDs(ctx, keys)
-		return lo.Map(users, func(item *models.User, _ int) *graphModels.User {
-			return new(models.UserToGraphql(item))
-		}), errors
-	}
+	return newEntityBatcher(service.GetUsersByIDs, models.UserToGraphql)
 }
 
 func newTaskBatcher(service services.TaskService) Batcher[*graphModels.Task] {
-	return func(ctx context.Context, keys []string) ([]*graphModels.Task, []error) {
-		tasks, errors := service.GetTasksBulkedByIDs(ctx, keys)
-		return lo.Map(tasks, func(item *models.Task, _ int) *graphModels.Task {
-			return new(models.TaskToGraphql(item))
-		}), errors
-	}
+	return newEntityBatcher(service.GetTasksBulkedByIDs, models.TaskToGraphql)
 }
 
 func newTasklistBatcher(service services.TaskListService) Batcher[*graphModels.Tasklist] {
-	return func(ctx context.Context, keys []string) ([]*graphModels.Tasklist, []error) {
-		list, errors := service.GetListsBulkedByIDs(ctx, keys)
-		return lo.Map(list, func(item *models.TaskList, _ int) *graphModels.Tasklist {
-			return new(models.TaskListToGraphql(item))
-		}), errors
-	}
+	return newEntityBatcher(service.GetListsBulkedByIDs, models.TaskListToGraphql)
 }
 
 func newUserTasksBatcher(service services.TaskService) MappedBatcher[*graphModels.Task] {
-	return func(ctx context.Context, keys []string) ([][]*graphModels.Task, []error) {
-		tasks, err := service.GetTasksGroupedByCreatorId(ctx, keys)
-		if err != nil {
-			return nil, []error{err}
-		}
-
-		result := make([][]*graphModels.Task, len(keys))
-		for i, key := range keys {
-			result[i] = lo.Map(tasks[key], func(item *models.Task, _ int) *graphModels.Task {
-				return new(models.TaskToGraphql(item))
-			})
-		}
-		return result, nil
-	}
+	return newEntityMappedBatcher(service.GetTasksGroupedByCreatorId, models.TaskToGraphql)
 }
 
 func newTasklistMembersBatcher(service services.TasklistMembersService) MappedBatcher[*graphModels.User] {
-	return func(ctx context.Context, keys []string) ([][]*graphModels.User, []error) {
-		tasks, err := service.GetUsersGroupedByListId(ctx, keys)
-		if err != nil {
-			return nil, []error{err}
-		}
-
-		result := make([][]*graphModels.User, len(keys))
-		for i, key := range keys {
-			result[i] = lo.Map(tasks[key], func(item *models.User, _ int) *graphModels.User {
-				return new(models.UserToGraphql(item))
-			})
-		}
-		return result, nil
-	}
+	return newEntityMappedBatcher(service.GetUsersGroupedByListId, models.UserToGraphql)
 }
 
 func newTasklistTasksBatcher(service services.TaskService) MappedBatcher[*graphModels.Task] {
-	return func(ctx context.Context, keys []string) ([][]*graphModels.Task, []error) {
-		tasks, err := service.GetTasksGroupedByListId(ctx, keys)
-		if err != nil {
-			return nil, []error{err}
-		}
-
-		result := make([][]*graphModels.Task, len(keys))
-		for i, key := range keys {
-			result[i] = lo.Map(tasks[key], func(item *models.Task, _ int) *graphModels.Task {
-				return new(models.TaskToGraphql(item))
-			})
-		}
-		return result, nil
-	}
+	return newEntityMappedBatcher(service.GetTasksGroupedByListId, models.TaskToGraphql)
 }
 
 func newUserMemberInTasklistsBatcher(service services.TasklistMembersService) MappedBatcher[*graphModels.Tasklist] {
-	return func(ctx context.Context, keys []string) ([][]*graphModels.Tasklist, []error) {
-		lists, err := service.GetListsGroupedByMemberId(ctx, keys)
+	return newEntityMappedBatcher(service.GetListsGroupedByMemberId, models.TaskListToGraphql)
+}
+
+func newEntityBatcher[Entity models.Identifiable, GraphModel any](
+	bulkFetcher func(ctx context.Context, keys []string) ([]Entity, error),
+	converter func(Entity) GraphModel,
+) Batcher[*GraphModel] {
+	return func(ctx context.Context, keys []string) ([]*GraphModel, []error) {
+		entities, err := bulkFetcher(ctx, keys)
+		if err != nil {
+			errors := make([]error, len(keys))
+			for i := range keys {
+				errors[i] = err
+			}
+			return nil, errors
+		}
+
+		entitiesById := lo.KeyBy(entities, func(u Entity) string {
+			return u.GetID()
+		})
+
+		result := make([]*GraphModel, len(keys))
+		errors := make([]error, len(keys))
+		for i, key := range keys {
+			if task, ok := entitiesById[key]; ok {
+				result[i] = new(converter(task))
+			} else {
+				errors[i] = fmt.Errorf("task with id '%s' not found", key)
+			}
+		}
+		return result, errors
+	}
+}
+
+func newEntityMappedBatcher[Entity any, GraphModel any](
+	groupedFetcher func(ctx context.Context, keys []string) (map[string][]*Entity, error),
+	converter func(*Entity) GraphModel,
+) MappedBatcher[*GraphModel] {
+	return func(ctx context.Context, keys []string) ([][]*GraphModel, []error) {
+		entities, err := groupedFetcher(ctx, keys)
 		if err != nil {
 			return nil, []error{err}
 		}
 
-		result := make([][]*graphModels.Tasklist, len(keys))
+		result := make([][]*GraphModel, len(keys))
 		for i, key := range keys {
-			result[i] = lo.Map(lists[key], func(item *models.TaskList, _ int) *graphModels.Tasklist {
-				return new(models.TaskListToGraphql(item))
+			result[i] = lo.Map(entities[key], func(item *Entity, _ int) *GraphModel {
+				return new(converter(item))
 			})
 		}
 		return result, nil

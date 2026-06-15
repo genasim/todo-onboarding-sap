@@ -20,6 +20,10 @@ type TaskList struct {
 	Tasks       []*Task `json:"tasks"`
 }
 
+func (t TaskList) GetID() string {
+	return t.ID
+}
+
 func NewTaskListDto(title, description, ownerId string) *TaskListDto {
 	if title == "" || ownerId == "" {
 		return nil

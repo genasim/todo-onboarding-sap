@@ -16,7 +16,7 @@ type TaskRepository interface {
 type TaskService interface {
 	CreateTask(ctx context.Context, title, listId, creatorId, description string) (*models.Task, error)
 	GetTask(ctx context.Context, id string) (*models.Task, error)
-	GetTasksBulkedByIDs(ctx context.Context, taskIDs []string) ([]*models.Task, []error)
+	GetTasksBulkedByIDs(ctx context.Context, taskIDs []string) ([]*models.Task, error)
 	UpdateTask(ctx context.Context, task *models.Task) error
 	DeleteTask(ctx context.Context, id string) (string, error)
 	GetTasks(ctx context.Context) ([]*models.Task, error)
@@ -51,7 +51,7 @@ func (s *TaskServiceImpl) GetTask(ctx context.Context, id string) (*models.Task,
 	return s.taskRepo.FetchByID(ctx, id)
 }
 
-func (s *TaskServiceImpl) GetTasksBulkedByIDs(ctx context.Context, taskIDs []string) ([]*models.Task, []error) {
+func (s *TaskServiceImpl) GetTasksBulkedByIDs(ctx context.Context, taskIDs []string) ([]*models.Task, error) {
 	if len(taskIDs) == 0 {
 		return []*models.Task{}, nil
 	}

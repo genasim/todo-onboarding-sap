@@ -19,6 +19,10 @@ type Task struct {
 	ID          string `json:"id"`
 }
 
+func (t Task) GetID() string {
+	return t.ListID
+}
+
 func NewTaskDto(listID, creatorID, title, description string, isCompleted bool) *TaskDto {
 	if title == "" {
 		return nil

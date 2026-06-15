@@ -13,6 +13,10 @@ type User struct {
 	ID    string `json:"id"`
 }
 
+func (u User) GetID() string {
+	return u.ID
+}
+
 func NewUserDto(name, email string) *UserDto {
 	if name == "" {
 		return nil

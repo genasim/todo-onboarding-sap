@@ -64,30 +64,9 @@ func (repo UserRepository) Delete(ctx context.Context, userId string) (deleted s
 	return userId, err
 }
 
-func (repo UserRepository) FetchByIDsBulk(ctx context.Context, ids []string) (users []*models.User, userErrors []error) {
+func (repo UserRepository) FetchByIDsBulk(ctx context.Context, ids []string) ([]*models.User, error) {
 	const query = "SELECT id, name, email FROM users WHERE id = ANY($1);"
-	rows, err := repo.pool.Query(ctx, query, ids)
-	if err != nil {
-		return nil, []error{err}
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var user models.User
-		if err = rows.Scan(&user.ID, &user.Name, &user.Email); err != nil {
-			users = append(users, nil)
-			userErrors = append(userErrors, err)
-		} else {
-			users = append(users, &user)
-			userErrors = append(userErrors, nil)
-		}
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, []error{err}
-	}
-
-	return
+	return repo.fetchAll(ctx, query, ids)
 }
 
 func (repo UserRepository) FetchAll(ctx context.Context) ([]*models.User, error) {
@@ -109,7 +88,7 @@ func (repo UserRepository) fetchAll(ctx context.Context, query string, args ...a
 			users = append(users, &user)
 		}
 	}
-	if err := rows.Err(); err != nil {
+	if err = rows.Err(); err != nil {
 		return nil, err
 	}
 	return users, nil

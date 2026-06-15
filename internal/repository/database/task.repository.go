@@ -8,6 +8,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/samber/lo"
 )
 
 type TaskRepository struct {
@@ -53,30 +54,9 @@ func (repo *TaskRepository) FetchByID(ctx context.Context, id string) (*models.T
 	return &task, nil
 }
 
-func (repo *TaskRepository) FetchByIDsBulk(ctx context.Context, ids []string) (tasks []*models.Task, taskErrors []error) {
+func (repo *TaskRepository) FetchByIDsBulk(ctx context.Context, ids []string) ([]*models.Task, error) {
 	const query = "SELECT id, list_id, creator_id, title, description, is_completed FROM tasks WHERE id = ANY($1);"
-	rows, err := repo.pool.Query(ctx, query, ids)
-	if err != nil {
-		return nil, []error{err}
-	}
-	defer rows.Close()
-
-	for rows.Next() {
-		var task models.Task
-		if err := rows.Scan(&task.ID, &task.ListID, &task.CreatorID, &task.Title, &task.Description, &task.IsCompleted); err != nil {
-			tasks = append(tasks, nil)
-			taskErrors = append(taskErrors, err)
-		} else {
-			tasks = append(tasks, &task)
-			taskErrors = append(taskErrors, nil)
-		}
-	}
-
-	if err = rows.Err(); err != nil {
-		return nil, []error{err}
-	}
-
-	return
+	return repo.fetchTasks(ctx, query, ids)
 }
 
 func (repo *TaskRepository) Update(ctx context.Context, entity *models.Task) error {
@@ -117,14 +97,9 @@ func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listI
 		return nil, fmt.Errorf("failed to fetch tasks for lists: %w", err)
 	}
 
-	groupedTasks := make(map[string][]*models.Task)
-	for _, id := range listIDs {
-		groupedTasks[id] = []*models.Task{}
-	}
-
-	for _, task := range tasks {
-		groupedTasks[task.ListID] = append(groupedTasks[task.ListID], task)
-	}
+	groupedTasks := lo.GroupBy(tasks, func(task *models.Task) string {
+		return task.CreatorID
+	})
 	return groupedTasks, nil
 }
 
@@ -139,14 +114,9 @@ func (repo *TaskRepository) FetchTasksGroupedByCreatorId(ctx context.Context, us
 		return nil, fmt.Errorf("failed to fetch tasks for users: %w", err)
 	}
 
-	groupedTasks := make(map[string][]*models.Task)
-	for _, id := range userIDs {
-		groupedTasks[id] = []*models.Task{}
-	}
-
-	for _, task := range tasks {
-		groupedTasks[task.CreatorID] = append(groupedTasks[task.CreatorID], task)
-	}
+	groupedTasks := lo.GroupBy(tasks, func(task *models.Task) string {
+		return task.CreatorID
+	})
 	return groupedTasks, nil
 }
 

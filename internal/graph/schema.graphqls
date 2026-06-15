@@ -59,6 +59,7 @@ directive @isGithubUser on FIELD_DEFINITION
 type Query {
     task(id: ID!): Task @isGithubUser
     tasks: [Task!]! @isGithubUser
+    tasksByIds(ids: [ID!]!): [Task!]! @isGithubUser
 
     user(id: ID!): User @isGithubUser
     users: [User!]! @isGithubUser
