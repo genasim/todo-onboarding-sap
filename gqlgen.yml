@@ -205,8 +205,9 @@ models:
     fields:
       tasks:
         resolver: true
-      tasklists:
+      memberTasklists:
         resolver: true
+      
   Task:
     fields:
       tasklist:

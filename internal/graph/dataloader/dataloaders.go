@@ -12,13 +12,13 @@ import (
 )
 
 type Loaders struct {
-	UserLoader            *dataloadgen.Loader[string, *graphModels.User]
-	TaskLoader            *dataloadgen.Loader[string, *graphModels.Task]
-	TaskListLoader        *dataloadgen.Loader[string, *graphModels.Tasklist]
-	UserTasksLoader       *dataloadgen.Loader[string, []*graphModels.Task]
-	TasklistMembersLoader *dataloadgen.Loader[string, []*graphModels.User]
-	TasklistTasksLoader   *dataloadgen.Loader[string, []*graphModels.Task]
-	UserTasklistsLoader   *dataloadgen.Loader[string, []*graphModels.Tasklist]
+	UserLoader                  *dataloadgen.Loader[string, *graphModels.User]
+	TaskLoader                  *dataloadgen.Loader[string, *graphModels.Task]
+	TaskListLoader              *dataloadgen.Loader[string, *graphModels.Tasklist]
+	UserTasksLoader             *dataloadgen.Loader[string, []*graphModels.Task]
+	TasklistMembersLoader       *dataloadgen.Loader[string, []*graphModels.User]
+	TasklistTasksLoader         *dataloadgen.Loader[string, []*graphModels.Task]
+	UserMemberInTasklistsLoader *dataloadgen.Loader[string, []*graphModels.Tasklist]
 }
 
 type Batcher[T any] = func(ctx context.Context, keys []string) ([]T, []error)
@@ -31,16 +31,16 @@ func NewLoaders(taskService services.TaskService, tasklistService services.TaskL
 	userTasksBatcher := newUserTasksBatcher(taskService)
 	tasklistMembersBatcher := newTasklistMembersBatcher(tasklistMembersService)
 	tasklistTasksBatcher := newTasklistTasksBatcher(taskService)
-	userTasklistsBatcher := newUserTasklistsBatcher(tasklistMembersService)
+	userMemberInTasklistsBatcher := newUserMemberInTasklistsBatcher(tasklistMembersService)
 
 	return &Loaders{
-		UserLoader:            dataloadgen.NewLoader[string, *graphModels.User](userBatcher, dataloadgen.WithWait(time.Millisecond)),
-		TaskLoader:            dataloadgen.NewLoader[string, *graphModels.Task](taskBatcher, dataloadgen.WithWait(time.Millisecond)),
-		TaskListLoader:        dataloadgen.NewLoader[string, *graphModels.Tasklist](tasklistBatcher, dataloadgen.WithWait(time.Millisecond)),
-		UserTasksLoader:       dataloadgen.NewLoader[string, []*graphModels.Task](userTasksBatcher, dataloadgen.WithWait(time.Millisecond)),
-		TasklistMembersLoader: dataloadgen.NewLoader[string, []*graphModels.User](tasklistMembersBatcher, dataloadgen.WithWait(time.Millisecond)),
-		TasklistTasksLoader:   dataloadgen.NewLoader[string, []*graphModels.Task](tasklistTasksBatcher, dataloadgen.WithWait(time.Millisecond)),
-		UserTasklistsLoader:   dataloadgen.NewLoader[string, []*graphModels.Tasklist](userTasklistsBatcher, dataloadgen.WithWait(time.Millisecond)),
+		UserLoader:                  dataloadgen.NewLoader[string, *graphModels.User](userBatcher, dataloadgen.WithWait(time.Millisecond)),
+		TaskLoader:                  dataloadgen.NewLoader[string, *graphModels.Task](taskBatcher, dataloadgen.WithWait(time.Millisecond)),
+		TaskListLoader:              dataloadgen.NewLoader[string, *graphModels.Tasklist](tasklistBatcher, dataloadgen.WithWait(time.Millisecond)),
+		UserTasksLoader:             dataloadgen.NewLoader[string, []*graphModels.Task](userTasksBatcher, dataloadgen.WithWait(time.Millisecond)),
+		TasklistMembersLoader:       dataloadgen.NewLoader[string, []*graphModels.User](tasklistMembersBatcher, dataloadgen.WithWait(time.Millisecond)),
+		TasklistTasksLoader:         dataloadgen.NewLoader[string, []*graphModels.Task](tasklistTasksBatcher, dataloadgen.WithWait(time.Millisecond)),
+		UserMemberInTasklistsLoader: dataloadgen.NewLoader[string, []*graphModels.Tasklist](userMemberInTasklistsBatcher, dataloadgen.WithWait(time.Millisecond)),
 	}
 }
 
@@ -122,7 +122,7 @@ func newTasklistTasksBatcher(service services.TaskService) MappedBatcher[*graphM
 	}
 }
 
-func newUserTasklistsBatcher(service services.TasklistMembersService) MappedBatcher[*graphModels.Tasklist] {
+func newUserMemberInTasklistsBatcher(service services.TasklistMembersService) MappedBatcher[*graphModels.Tasklist] {
 	return func(ctx context.Context, keys []string) ([][]*graphModels.Tasklist, []error) {
 		lists, err := service.GetListsGroupedByMemberId(ctx, keys)
 		if err != nil {

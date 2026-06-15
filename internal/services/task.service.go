@@ -9,8 +9,6 @@ import (
 
 type TaskRepository interface {
 	repository.Repository[models.TaskDto, models.Task]
-	FetchAllTasksForList(ctx context.Context, listId string) ([]*models.Task, error)
-	FetchAllTasksForUser(ctx context.Context, userId string) ([]*models.Task, error)
 	FetchTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error)
 	FetchTasksGroupedByCreatorId(ctx context.Context, userIDs []string) (map[string][]*models.Task, error)
 }
@@ -82,14 +80,16 @@ func (s *TaskServiceImpl) GetTasksForList(ctx context.Context, listId string) ([
 	if listId == "" {
 		return nil, errors.New("could not get tasks for list: empty list ID")
 	}
-	return s.taskRepo.FetchAllTasksForList(ctx, listId)
+	tasksMap, err := s.taskRepo.FetchTasksGroupedByListId(ctx, []string{listId})
+	return tasksMap[listId], err
 }
 
 func (s *TaskServiceImpl) GetTasksForUser(ctx context.Context, userId string) ([]*models.Task, error) {
 	if userId == "" {
 		return nil, errors.New("could not get tasks for user: empty user ID")
 	}
-	return s.taskRepo.FetchAllTasksForUser(ctx, userId)
+	tasksMap, err := s.taskRepo.FetchTasksGroupedByCreatorId(ctx, []string{userId})
+	return tasksMap[userId], err
 }
 
 func (s *TaskServiceImpl) GetTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error) {

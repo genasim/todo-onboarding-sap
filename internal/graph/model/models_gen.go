@@ -3,7 +3,7 @@
 package model
 
 type CreateTaskInput struct {
-	ListID      string  `json:"listId"`
+	ListID      string  `json:"listID"`
 	CreatorID   string  `json:"creatorId"`
 	Title       string  `json:"title"`
 	Description *string `json:"description,omitempty"`
@@ -17,13 +17,13 @@ type Query struct {
 
 type Task struct {
 	ID          string    `json:"id"`
-	ListID      string    `json:"listId"`
-	CreatorID   string    `json:"creatorId"`
-	Creator     *User     `json:"creator"`
 	Title       string    `json:"title"`
 	Description *string   `json:"description,omitempty"`
 	IsCompleted bool      `json:"isCompleted"`
+	ListID      string    `json:"listID"`
 	Tasklist    *Tasklist `json:"tasklist"`
+	CreatorID   string    `json:"creatorId"`
+	Creator     *User     `json:"creator"`
 }
 
 type Tasklist struct {
@@ -44,7 +44,7 @@ type TasklistInput struct {
 }
 
 type UpdateTaskInput struct {
-	ListID      string  `json:"listId"`
+	ListID      string  `json:"listID"`
 	CreatorID   string  `json:"creatorId"`
 	Title       string  `json:"title"`
 	Description *string `json:"description,omitempty"`
@@ -52,11 +52,11 @@ type UpdateTaskInput struct {
 }
 
 type User struct {
-	ID        string      `json:"id"`
-	Email     string      `json:"email"`
-	Name      string      `json:"name"`
-	Tasks     []*Task     `json:"tasks"`
-	Tasklists []*Tasklist `json:"tasklists"`
+	ID              string      `json:"id"`
+	Email           string      `json:"email"`
+	Name            string      `json:"name"`
+	Tasks           []*Task     `json:"tasks"`
+	MemberTasklists []*Tasklist `json:"memberTasklists"`
 }
 
 type UserInput struct {

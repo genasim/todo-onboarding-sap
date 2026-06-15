@@ -194,15 +194,6 @@ func (r *queryResolver) Tasklists(ctx context.Context) ([]*graphModel.Tasklist, 
 	}), nil
 }
 
-// Creator is the resolver for the creator field.
-func (r *taskResolver) Creator(ctx context.Context, obj *graphModel.Task) (*graphModel.User, error) {
-	creator, err := loadersFor(ctx).UserLoader.Load(ctx, obj.CreatorID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get creator of task with id %s: %w", obj.ID, err)
-	}
-	return creator, nil
-}
-
 // Tasklist is the resolver for the tasklist field.
 func (r *taskResolver) Tasklist(ctx context.Context, obj *graphModel.Task) (*graphModel.Tasklist, error) {
 	list, err := loadersFor(ctx).TaskListLoader.Load(ctx, obj.ListID)
@@ -210,6 +201,15 @@ func (r *taskResolver) Tasklist(ctx context.Context, obj *graphModel.Task) (*gra
 		return nil, fmt.Errorf("failed to get tasklist for task with id %s: %w", obj.ID, err)
 	}
 	return list, nil
+}
+
+// Creator is the resolver for the creator field.
+func (r *taskResolver) Creator(ctx context.Context, obj *graphModel.Task) (*graphModel.User, error) {
+	creator, err := loadersFor(ctx).UserLoader.Load(ctx, obj.CreatorID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get creator of task with id %s: %w", obj.ID, err)
+	}
+	return creator, nil
 }
 
 // Owner is the resolver for the owner field.
@@ -237,7 +237,6 @@ func (r *tasklistResolver) Tasks(ctx context.Context, obj *graphModel.Tasklist) 
 		return nil, fmt.Errorf("failed to get tasks for list: %w", err)
 	}
 	return tasks, nil
-
 }
 
 // Tasks is the resolver for the tasks field.
@@ -249,9 +248,9 @@ func (r *userResolver) Tasks(ctx context.Context, obj *graphModel.User) ([]*grap
 	return tasks, nil
 }
 
-// Tasklists is the resolver for the tasklists field.
-func (r *userResolver) Tasklists(ctx context.Context, obj *graphModel.User) ([]*graphModel.Tasklist, error) {
-	lists, err := loadersFor(ctx).UserTasklistsLoader.Load(ctx, obj.ID)
+// MemberTasklists is the resolver for the memberTasklists field.
+func (r *userResolver) MemberTasklists(ctx context.Context, obj *graphModel.User) ([]*graphModel.Tasklist, error) {
+	lists, err := loadersFor(ctx).UserMemberInTasklistsLoader.Load(ctx, obj.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get lists for member: %w", err)
 	}
