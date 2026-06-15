@@ -47,6 +47,12 @@ func (t *TasklistMembersServiceImpl) AddUsersToList(ctx context.Context, listID 
 }
 
 func (t *TasklistMembersServiceImpl) AddUserToList(ctx context.Context, listID, userID string) error {
+	if userID == "" {
+		return errors.New("cannot add user to task list with empty userId")
+	}
+	if listID == "" {
+		return errors.New("cannot add user to task list with empty listId")
+	}
 	return t.AddUsersToList(ctx, listID, []string{userID})
 }
 
@@ -64,6 +70,12 @@ func (t *TasklistMembersServiceImpl) RemoveUsersFromList(ctx context.Context, li
 }
 
 func (t *TasklistMembersServiceImpl) RemoveUserFromList(ctx context.Context, listID, userID string) error {
+	if userID == "" {
+		return errors.New("cannot remove user from task list with empty userId")
+	}
+	if listID == "" {
+		return errors.New("cannot remove user from task list with empty listId")
+	}
 	return t.RemoveUsersFromList(ctx, listID, []string{userID})
 }
 

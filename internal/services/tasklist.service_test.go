@@ -1,6 +1,7 @@
 package services_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 	"todo-sap-onboarding/internal/mocks"
@@ -8,22 +9,22 @@ import (
 	"todo-sap-onboarding/internal/services"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 )
 
 func TestTaskListService_CreateList(t *testing.T) {
 	t.Parallel()
 	t.Run("should create list successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
 		const title, description, ownerID = "My List", "My Description", "user-1"
 		dto := *models.NewTaskListDto(title, description, ownerID)
 		expectedList := &models.TaskList{ID: "list-1", Title: title, Description: description, OwnerID: ownerID}
-		mockRepo.On("Create", t.Context(), dto).Return(expectedList, nil).Once()
+		mockRepo.EXPECT().Create(mock.Anything, dto).Return(expectedList, nil).Once()
 
-		createdList, err := service.CreateList(t.Context(), title, description, ownerID)
+		createdList, err := service.CreateList(context.Background(), title, description, ownerID)
 
 		if assert.NoError(t, err) {
 			assert.Equal(t, expectedList, createdList)
@@ -48,15 +49,13 @@ func TestTaskListService_CreateList(t *testing.T) {
 		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			mockRepo := mocks.NewTasklistRepository(t)
-			defer mockRepo.AssertExpectations(t)
+			mockRepo := mocks.NewMockTasklistRepository(t)
 			service := services.NewTaskListService(mockRepo)
 
-			createdList, err := service.CreateList(t.Context(), tt.title, "desc", tt.ownerId)
+			createdList, err := service.CreateList(context.Background(), tt.title, "desc", tt.ownerId)
 
 			assert.Error(t, err)
 			assert.Nil(t, createdList)
-			mockRepo.AssertNotCalled(t, "Create")
 		})
 	}
 }
@@ -65,15 +64,14 @@ func TestTaskListService_GetList(t *testing.T) {
 	t.Parallel()
 	t.Run("should get list successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
 		const listID = "list-123"
 		expectedList := &models.TaskList{ID: listID, Title: "Test List"}
-		mockRepo.On("FetchByID", t.Context(), listID).Return(expectedList, nil).Once()
+		mockRepo.EXPECT().FetchByID(mock.Anything, listID).Return(expectedList, nil).Once()
 
-		list, err := service.GetList(t.Context(), listID)
+		list, err := service.GetList(context.Background(), listID)
 
 		if assert.NoError(t, err) {
 			assert.Equal(t, expectedList, list)
@@ -82,15 +80,13 @@ func TestTaskListService_GetList(t *testing.T) {
 
 	t.Run("should return error for empty list ID", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
-		list, err := service.GetList(t.Context(), "")
+		list, err := service.GetList(context.Background(), "")
 
 		assert.Error(t, err)
 		assert.Nil(t, list)
-		mockRepo.AssertNotCalled(t, "FetchByID")
 	})
 }
 
@@ -98,13 +94,12 @@ func TestTaskListService_GetLists(t *testing.T) {
 	t.Parallel()
 	t.Run("should get all lists successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
-		expectedLists := []models.TaskList{{ID: "list-1"}, {ID: "list-2"}}
-		mockRepo.On("FetchAll", t.Context()).Return(expectedLists, nil).Once()
-		lists, err := service.GetLists(t.Context())
+		expectedLists := []*models.TaskList{{ID: "list-1"}, {ID: "list-2"}}
+		mockRepo.EXPECT().FetchAll(mock.Anything).Return(expectedLists, nil).Once()
+		lists, err := service.GetLists(context.Background())
 
 		if assert.NoError(t, err) {
 			assert.Equal(t, expectedLists, lists)
@@ -113,12 +108,11 @@ func TestTaskListService_GetLists(t *testing.T) {
 
 	t.Run("should return error when repository fails", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
-		mockRepo.On("FetchAll", t.Context()).Return(nil, errors.New("failed to fetch task lists"))
-		lists, err := service.GetLists(t.Context())
+		mockRepo.EXPECT().FetchAll(mock.Anything).Return(nil, errors.New("failed to fetch task lists"))
+		lists, err := service.GetLists(context.Background())
 
 		assert.Error(t, err)
 		assert.Nil(t, lists)
@@ -129,13 +123,12 @@ func TestTaskListService_DeleteList(t *testing.T) {
 	t.Parallel()
 	t.Run("should delete list successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
 		const listID = "list-123"
-		mockRepo.On("Delete", t.Context(), listID).Return(listID, nil).Once()
-		deletedID, err := service.DeleteList(t.Context(), listID)
+		mockRepo.EXPECT().Delete(mock.Anything, listID).Return(listID, nil).Once()
+		deletedID, err := service.DeleteList(context.Background(), listID)
 
 		if assert.NoError(t, err) {
 			assert.Equal(t, listID, deletedID)
@@ -144,138 +137,73 @@ func TestTaskListService_DeleteList(t *testing.T) {
 
 	t.Run("should return error for empty list ID", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
-		deletedID, err := service.DeleteList(t.Context(), "")
+		deletedID, err := service.DeleteList(context.Background(), "")
 
 		assert.Error(t, err)
 		assert.Empty(t, deletedID)
-		mockRepo.AssertNotCalled(t, "Delete")
 	})
 }
 
-func TestTaskListService_AddMember(t *testing.T) {
+func TestTaskListService_GetListsBulkedByIDs(t *testing.T) {
 	t.Parallel()
-	t.Run("should add member successfully", func(t *testing.T) {
+	t.Run("should get lists successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
-		const listID, userID = "list-123", "user-456"
-		mockRepo.On("AddUserToList", t.Context(), listID, userID).Return(nil).Once()
-		err := service.AddMember(t.Context(), listID, userID)
+		listIDs := []string{"list-1", "list-2"}
+		expectedLists := []*models.TaskList{{ID: "list-1"}, {ID: "list-2"}}
+		mockRepo.EXPECT().FetchByIDsBulk(mock.Anything, listIDs).Return(expectedLists, nil).Once()
 
-		assert.NoError(t, err)
-	})
-
-	invalidInputTests := []struct {
-		name           string
-		listId, userId string
-	}{
-		{
-			name:   "should return error for empty listId",
-			listId: "", userId: "user-1",
-		},
-		{
-			name:   "should return error for empty userId",
-			listId: "title", userId: "",
-		},
-	}
-
-	for _, tt := range invalidInputTests {
-		tt := tt
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			mockRepo := mocks.NewTasklistRepository(t)
-			defer mockRepo.AssertExpectations(t)
-			service := services.NewTaskListService(mockRepo)
-
-			err := service.AddMember(t.Context(), tt.listId, tt.userId)
-
-			assert.Error(t, err)
-			mockRepo.AssertNotCalled(t, "AddUserToList")
-		})
-	}
-}
-
-func TestTaskListService_RemoveMember(t *testing.T) {
-	t.Parallel()
-	t.Run("should remove member successfully", func(t *testing.T) {
-		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
-		service := services.NewTaskListService(mockRepo)
-
-		const listID, userID = "list-123", "user-456"
-		mockRepo.On("RemoveUserFromList", t.Context(), listID, userID).Return(nil).Once()
-		err := service.RemoveMember(t.Context(), listID, userID)
-
-		assert.NoError(t, err)
-	})
-
-	invalidInputTests := []struct {
-		name           string
-		listId, userId string
-	}{
-		{
-			name:   "should return error for empty listId",
-			listId: "", userId: "user-1",
-		},
-		{
-			name:   "should return error for empty userId",
-			listId: "title", userId: "",
-		},
-	}
-
-	for _, tt := range invalidInputTests {
-		tt := tt
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			mockRepo := mocks.NewTasklistRepository(t)
-			defer mockRepo.AssertExpectations(t)
-			service := services.NewTaskListService(mockRepo)
-
-			err := service.RemoveMember(t.Context(), tt.listId, tt.userId)
-
-			assert.Error(t, err)
-			mockRepo.AssertNotCalled(t, "RemoveUserFromList")
-		})
-	}
-}
-
-func TestTaskListService_GetListUsers(t *testing.T) {
-	t.Parallel()
-	t.Run("should get list users successfully", func(t *testing.T) {
-		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
-		service := services.NewTaskListService(mockRepo)
-
-		listID := "list-123"
-		expectedUsers := []models.User{{ID: "user-1"}, {ID: "user-2"}}
-
-		mockRepo.On("GetListUsers", t.Context(), listID).Return(expectedUsers, nil).Once()
-
-		users, err := service.GetListMembers(t.Context(), listID)
+		lists, err := service.GetListsBulkedByIDs(context.Background(), listIDs)
 
 		if assert.NoError(t, err) {
-			assert.Equal(t, expectedUsers, users)
+			assert.Equal(t, expectedLists, lists)
 		}
 	})
 
-	t.Run("should return error for empty list ID", func(t *testing.T) {
+	t.Run("should return empty slice for empty list IDs", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewTasklistRepository(t)
-		defer mockRepo.AssertExpectations(t)
+		mockRepo := mocks.NewMockTasklistRepository(t)
 		service := services.NewTaskListService(mockRepo)
 
-		users, err := service.GetListMembers(t.Context(), "")
+		lists, err := service.GetListsBulkedByIDs(context.Background(), []string{})
+
+		if assert.NoError(t, err) {
+			assert.Empty(t, lists)
+		}
+	})
+}
+
+func TestTaskListService_GetListsByOwner(t *testing.T) {
+	t.Parallel()
+	t.Run("should get lists successfully", func(t *testing.T) {
+		t.Parallel()
+		mockRepo := mocks.NewMockTasklistRepository(t)
+		service := services.NewTaskListService(mockRepo)
+
+		const ownerID = "user-1"
+		expectedLists := []*models.TaskList{{ID: "list-1", OwnerID: ownerID}}
+		mockRepo.EXPECT().FetchByOwner(mock.Anything, ownerID).Return(expectedLists, nil).Once()
+
+		lists, err := service.GetListsByOwner(context.Background(), ownerID)
+
+		if assert.NoError(t, err) {
+			assert.Equal(t, expectedLists, lists)
+		}
+	})
+
+	t.Run("should return error for empty owner ID", func(t *testing.T) {
+		t.Parallel()
+		mockRepo := mocks.NewMockTasklistRepository(t)
+		service := services.NewTaskListService(mockRepo)
+
+		lists, err := service.GetListsByOwner(context.Background(), "")
 
 		assert.Error(t, err)
-		assert.Nil(t, users)
-		mockRepo.AssertNotCalled(t, "GetListUsers")
+		assert.Nil(t, lists)
 	})
 }
