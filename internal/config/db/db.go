@@ -3,7 +3,6 @@ package db
 import (
 	"context"
 	"fmt"
-	"log"
 	"todo-sap-onboarding/internal/config"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -27,6 +26,6 @@ func Connect(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
 		return nil, fmt.Errorf("database ping failed: %w", err)
 	}
 
-	log.Println("Successfully connected to the database")
+	fmt.Println("Successfully connected to the database")
 	return pool, nil
 }

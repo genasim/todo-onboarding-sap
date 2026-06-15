@@ -34,13 +34,13 @@ func (h *UserHandler) CreateUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandler) GetUser(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	fetchById(w, func() (any, error) {
+	fetchById(w, func() (*models.User, error) {
 		return h.service.GetUser(r.Context(), id)
 	})
 }
 
 func (h *UserHandler) GetAllUsers(w http.ResponseWriter, r *http.Request) {
-	fetchAll(w, func() ([]models.User, error) {
+	fetchAll(w, func() ([]*models.User, error) {
 		return h.service.GetUsers(r.Context())
 	})
 }

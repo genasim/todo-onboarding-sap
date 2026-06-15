@@ -13,6 +13,10 @@ type User struct {
 	ID    string `json:"id"`
 }
 
+func (u User) GetID() string {
+	return u.ID
+}
+
 func NewUserDto(name, email string) *UserDto {
 	if name == "" {
 		return nil
@@ -28,7 +32,7 @@ func NewUserDto(name, email string) *UserDto {
 	}
 }
 
-func UserToGraphql(user User) model.User {
+func UserToGraphql(user *User) model.User {
 	return model.User{
 		ID:    user.ID,
 		Email: user.Email,

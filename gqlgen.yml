@@ -193,3 +193,24 @@ models:
     model:
       - github.com/99designs/gqlgen/graphql.Int
       - github.com/99designs/gqlgen/graphql.Int64
+  Tasklist:
+    fields:
+      tasks:
+        resolver: true
+      members:
+        resolver: true
+      owner:
+        resolver: true
+  User:
+    fields:
+      tasks:
+        resolver: true
+      memberTasklists:
+        resolver: true
+      
+  Task:
+    fields:
+      tasklist:
+        resolver: true
+      creator:
+        resolver: true

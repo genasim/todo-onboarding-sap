@@ -2,8 +2,6 @@ package models
 
 import (
 	"todo-sap-onboarding/internal/graph/model"
-
-	"github.com/samber/lo"
 )
 
 type TaskListDto struct {
@@ -14,12 +12,16 @@ type TaskListDto struct {
 }
 
 type TaskList struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	OwnerID     string `json:"owner_id"`
-	Members     []User `json:"members"`
-	Tasks       []Task `json:"tasks"`
+	ID          string  `json:"id"`
+	Title       string  `json:"title"`
+	Description string  `json:"description"`
+	OwnerID     string  `json:"owner_id"`
+	Members     []*User `json:"members"`
+	Tasks       []*Task `json:"tasks"`
+}
+
+func (t TaskList) GetID() string {
+	return t.ID
 }
 
 func NewTaskListDto(title, description, ownerId string) *TaskListDto {
@@ -45,11 +47,5 @@ func TaskListToGraphql(tasklist *TaskList) model.Tasklist {
 		OwnerID:     tasklist.OwnerID,
 		Title:       tasklist.Title,
 		Description: description,
-		Members: lo.Map(tasklist.Members, func(member User, _ int) *model.User {
-			return new(UserToGraphql(member))
-		}),
-		Tasks: lo.Map(tasklist.Tasks, func(task Task, _ int) *model.Task {
-			return new(TaskToGraphql(task))
-		}),
 	}
 }

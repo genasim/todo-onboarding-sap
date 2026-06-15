@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"todo-sap-onboarding/internal/config"
 	"todo-sap-onboarding/internal/config/db"
 	"todo-sap-onboarding/internal/graph"
@@ -30,6 +31,7 @@ func main() {
 	}
 
 	envConfig := config.LoadEnvVars("TODO_SERVER_GRAPHQL_PORT")
+
 	ctx := context.Background()
 
 	pool, err := db.Connect(ctx, envConfig)
@@ -47,10 +49,14 @@ func main() {
 	listRepo := database.NewTaskListRepo(pool)
 	listService := services.NewTaskListService(listRepo)
 
+	tasklistMembersRepo := database.NewTasklistMembersRepository(pool)
+	tasklistMembersService := services.NewTasklistMembersService(tasklistMembersRepo)
+
 	resolver := &graph.Resolver{}
 	resolver.SetTaskService(taskService)
 	resolver.SetTasklistService(listService)
 	resolver.SetUserService(userService)
+	resolver.SetTasklistMembersService(tasklistMembersService)
 
 	c := graph.Config{
 		Resolvers: resolver,
@@ -71,8 +77,9 @@ func main() {
 	})
 
 	http.Handle("/", playground.Handler("GraphQL playground", "/query"))
-	http.Handle("/graph", middleware.HttpContext(srv))
+	http.Handle("/graph", middleware.With(srv, middleware.HttpContext, middleware.Dataloaders(taskService, listService, userService, tasklistMembersService)))
 
-	log.Printf("connect to http://localhost:%s/ for GraphQL playground", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	log.Printf("GraphQL server listening on http://localhost:%d/graph\n", envConfig.Port)
+	log.Printf("Connect to http://localhost:%d/ for GraphiQL playground", envConfig.Port)
+	log.Fatal(http.ListenAndServe("0.0.0.0:"+strconv.Itoa(envConfig.Port), nil))
 }

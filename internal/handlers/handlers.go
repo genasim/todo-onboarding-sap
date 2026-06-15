@@ -7,20 +7,20 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func fetchById[T any](w http.ResponseWriter, fetcher func() (T, error)) {
-	task, err := fetcher()
+func fetchById[T any](w http.ResponseWriter, fetcher func() (*T, error)) {
+	object, err := fetcher()
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			respondWithError(w, http.StatusNotFound, err.Error())
+			respondWithError(w, http.StatusNotFound, "could not find object with given id")
 			return
 		}
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	respondWithJSON(w, http.StatusOK, task)
+	respondWithJSON(w, http.StatusOK, object)
 }
 
-func fetchAll[T any](w http.ResponseWriter, fetcher func() ([]T, error)) {
+func fetchAll[T any](w http.ResponseWriter, fetcher func() ([]*T, error)) {
 	list, err := fetcher()
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())

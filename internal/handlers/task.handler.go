@@ -62,7 +62,7 @@ func (h *TaskHandler) DeleteTask(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
-	fetchAll(w, func() ([]models.Task, error) {
+	fetchAll(w, func() ([]*models.Task, error) {
 		return h.service.GetTasks(r.Context())
 	})
 }
@@ -70,6 +70,16 @@ func (h *TaskHandler) GetTasks(w http.ResponseWriter, r *http.Request) {
 func (h *TaskHandler) GetTasksForList(w http.ResponseWriter, r *http.Request) {
 	listId := r.PathValue("listId")
 	tasks, err := h.service.GetTasksForList(r.Context(), listId)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	respondWithJSON(w, http.StatusOK, tasks)
+}
+
+func (h *TaskHandler) GetTasksForUser(w http.ResponseWriter, r *http.Request) {
+	userId := r.PathValue("id")
+	tasks, err := h.service.GetTasksForUser(r.Context(), userId)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return

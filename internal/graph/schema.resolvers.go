@@ -28,18 +28,7 @@ func (r *mutationResolver) CreateTasklist(ctx context.Context, input graphModel.
 		return nil, fmt.Errorf("failed to create tasklist: %w", err)
 	}
 
-	return &graphModel.Tasklist{
-		ID:          res.ID,
-		OwnerID:     res.OwnerID,
-		Title:       res.Title,
-		Description: &res.Description,
-		Members: lo.Map(res.Members, func(member models.User, _ int) *graphModel.User {
-			return new(models.UserToGraphql(member))
-		}),
-		Tasks: lo.Map(res.Tasks, func(task models.Task, _ int) *graphModel.Task {
-			return new(models.TaskToGraphql(task))
-		}),
-	}, err
+	return new(models.TaskListToGraphql(res)), nil
 }
 
 // DeleteTasklist is the resolver for the deleteTasklist field.
@@ -53,7 +42,7 @@ func (r *mutationResolver) DeleteTasklist(ctx context.Context, id string) (strin
 
 // AddMemberToList is the resolver for the addMemberToList field.
 func (r *mutationResolver) AddMemberToList(ctx context.Context, listID string, userID string) (bool, error) {
-	err := r.tasklistService.AddMember(ctx, listID, userID)
+	err := r.tasklistMembersService.AddUserToList(ctx, listID, userID)
 	if err != nil {
 		return false, fmt.Errorf("failed to add member with id %s to tasklist with id %s: %w", userID, listID, err)
 	}
@@ -62,7 +51,7 @@ func (r *mutationResolver) AddMemberToList(ctx context.Context, listID string, u
 
 // RemoveMemberFromList is the resolver for the removeMemberFromList field.
 func (r *mutationResolver) RemoveMemberFromList(ctx context.Context, listID string, userID string) (bool, error) {
-	err := r.tasklistService.RemoveMember(ctx, listID, userID)
+	err := r.tasklistMembersService.RemoveUserFromList(ctx, listID, userID)
 	if err != nil {
 		return false, fmt.Errorf("failed to remove member with id %s from list with id %s: %w", userID, listID, err)
 	}
@@ -79,7 +68,7 @@ func (r *mutationResolver) CreateUser(ctx context.Context) (*graphModel.User, er
 	if err != nil {
 		return nil, fmt.Errorf("failed to create user: %w", err)
 	}
-	return new(models.UserToGraphql(*user)), nil
+	return new(models.UserToGraphql(user)), nil
 }
 
 // DeleteUser is the resolver for the deleteUser field.
@@ -111,7 +100,7 @@ func (r *mutationResolver) CreateTask(ctx context.Context, input graphModel.Crea
 	if err != nil {
 		return nil, fmt.Errorf("failed to create task: %w", err)
 	}
-	return new(models.TaskToGraphql(*task)), nil
+	return new(models.TaskToGraphql(task)), nil
 }
 
 // UpdateTask is the resolver for the updateTask field.
@@ -150,7 +139,7 @@ func (r *queryResolver) Task(ctx context.Context, id string) (*graphModel.Task, 
 	if err != nil {
 		return nil, fmt.Errorf("failed to get task: %w", err)
 	}
-	return new(models.TaskToGraphql(*task)), nil
+	return new(models.TaskToGraphql(task)), nil
 }
 
 // Tasks is the resolver for the tasks field.
@@ -159,18 +148,7 @@ func (r *queryResolver) Tasks(ctx context.Context) ([]*graphModel.Task, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tasks: %w", err)
 	}
-	return lo.Map(tasks, func(task models.Task, _ int) *graphModel.Task {
-		return new(models.TaskToGraphql(task))
-	}), nil
-}
-
-// TasksForList is the resolver for the tasksForList field.
-func (r *queryResolver) TasksForList(ctx context.Context, listID string) ([]*graphModel.Task, error) {
-	tasks, err := r.taskService.GetTasksForList(ctx, listID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get tasks for list: %w", err)
-	}
-	return lo.Map(tasks, func(task models.Task, _ int) *graphModel.Task {
+	return lo.Map(tasks, func(task *models.Task, _ int) *graphModel.Task {
 		return new(models.TaskToGraphql(task))
 	}), nil
 }
@@ -181,7 +159,7 @@ func (r *queryResolver) User(ctx context.Context, id string) (*graphModel.User, 
 	if err != nil {
 		return nil, fmt.Errorf("failed to fetch user with id %s: %w", id, err)
 	}
-	return new(models.UserToGraphql(*user)), nil
+	return new(models.UserToGraphql(user)), nil
 }
 
 // Users is the resolver for the users field.
@@ -191,7 +169,7 @@ func (r *queryResolver) Users(ctx context.Context) ([]*graphModel.User, error) {
 		return nil, fmt.Errorf("failed to fetch users: %w", err)
 	}
 
-	return lo.Map(users, func(user models.User, _ int) *graphModel.User {
+	return lo.Map(users, func(user *models.User, _ int) *graphModel.User {
 		return new(models.UserToGraphql(user))
 	}), nil
 }
@@ -211,21 +189,72 @@ func (r *queryResolver) Tasklists(ctx context.Context) ([]*graphModel.Tasklist, 
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tasklists: %w", err)
 	}
-	return lo.Map(lists, func(list models.TaskList, _ int) *graphModel.Tasklist {
-		return new(models.TaskListToGraphql(&list))
+	return lo.Map(lists, func(list *models.TaskList, _ int) *graphModel.Tasklist {
+		return new(models.TaskListToGraphql(list))
 	}), nil
 }
 
-// ListMembers is the resolver for the listMembers field.
-func (r *queryResolver) ListMembers(ctx context.Context, listID string) ([]*graphModel.User, error) {
-	users, err := r.tasklistService.GetListMembers(ctx, listID)
+// Tasklist is the resolver for the tasklist field.
+func (r *taskResolver) Tasklist(ctx context.Context, obj *graphModel.Task) (*graphModel.Tasklist, error) {
+	list, err := loadersFor(ctx).TaskListLoader.Load(ctx, obj.ListID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get tasklist for task with id %s: %w", obj.ID, err)
+	}
+	return list, nil
+}
+
+// Creator is the resolver for the creator field.
+func (r *taskResolver) Creator(ctx context.Context, obj *graphModel.Task) (*graphModel.User, error) {
+	creator, err := loadersFor(ctx).UserLoader.Load(ctx, obj.CreatorID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get creator of task with id %s: %w", obj.ID, err)
+	}
+	return creator, nil
+}
+
+// Owner is the resolver for the owner field.
+func (r *tasklistResolver) Owner(ctx context.Context, obj *graphModel.Tasklist) (*graphModel.User, error) {
+	creator, err := loadersFor(ctx).UserLoader.Load(ctx, obj.OwnerID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get creator of tasklist with id %s: %w", obj.ID, err)
+	}
+	return creator, nil
+}
+
+// Members is the resolver for the members field.
+func (r *tasklistResolver) Members(ctx context.Context, obj *graphModel.Tasklist) ([]*graphModel.User, error) {
+	members, err := loadersFor(ctx).TasklistMembersLoader.Load(ctx, obj.ID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get list members: %w", err)
 	}
+	return members, nil
+}
 
-	return lo.Map(users, func(user models.User, _ int) *graphModel.User {
-		return new(models.UserToGraphql(user))
-	}), nil
+// Tasks is the sub-resolver for the tasks field of [graphModel.Tasklist].
+func (r *tasklistResolver) Tasks(ctx context.Context, obj *graphModel.Tasklist) ([]*graphModel.Task, error) {
+	tasks, err := loadersFor(ctx).TasklistTasksLoader.Load(ctx, obj.ID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get tasks for list: %w", err)
+	}
+	return tasks, nil
+}
+
+// Tasks is the resolver for the tasks field.
+func (r *userResolver) Tasks(ctx context.Context, obj *graphModel.User) ([]*graphModel.Task, error) {
+	tasks, err := loadersFor(ctx).UserTasksLoader.Load(ctx, obj.ID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get tasks for user: %w", err)
+	}
+	return tasks, nil
+}
+
+// MemberTasklists is the resolver for the memberTasklists field.
+func (r *userResolver) MemberTasklists(ctx context.Context, obj *graphModel.User) ([]*graphModel.Tasklist, error) {
+	lists, err := loadersFor(ctx).UserMemberInTasklistsLoader.Load(ctx, obj.ID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get lists for member: %w", err)
+	}
+	return lists, nil
 }
 
 // Mutation returns MutationResolver implementation.
@@ -234,5 +263,17 @@ func (r *Resolver) Mutation() MutationResolver { return &mutationResolver{r} }
 // Query returns QueryResolver implementation.
 func (r *Resolver) Query() QueryResolver { return &queryResolver{r} }
 
+// Task returns TaskResolver implementation.
+func (r *Resolver) Task() TaskResolver { return &taskResolver{r} }
+
+// Tasklist returns TasklistResolver implementation.
+func (r *Resolver) Tasklist() TasklistResolver { return &tasklistResolver{r} }
+
+// User returns UserResolver implementation.
+func (r *Resolver) User() UserResolver { return &userResolver{r} }
+
 type mutationResolver struct{ *Resolver }
 type queryResolver struct{ *Resolver }
+type taskResolver struct{ *Resolver }
+type tasklistResolver struct{ *Resolver }
+type userResolver struct{ *Resolver }
