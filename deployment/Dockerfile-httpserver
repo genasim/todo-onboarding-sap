@@ -1,6 +1,8 @@
 FROM golang:1.26 AS builder
 
-RUN useradd -u 10001 todo-server-http
+ARG USER
+
+RUN useradd -u 10001 $USER
 
 WORKDIR /src
 
@@ -15,6 +17,8 @@ COPY --from=builder /etc/passwd /etc/passwd
 COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=builder /go/bin/main /main
 
-USER todo-server-http
+ARG USER
+
+USER $USER
 
 ENTRYPOINT ["/main"]
