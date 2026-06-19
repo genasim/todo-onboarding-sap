@@ -21,7 +21,7 @@ type TaskService interface {
 	DeleteTask(ctx context.Context, id string) (string, error)
 	GetTasks(ctx context.Context) ([]*models.Task, error)
 	GetTasksForList(ctx context.Context, listId string) ([]*models.Task, error)
-	GetTasksForUser(ctx context.Context, userId string) ([]*models.Task, error)
+	GetTasksByUser(ctx context.Context, userId string) ([]*models.Task, error)
 	GetTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error)
 	GetTasksGroupedByCreatorId(ctx context.Context, userIDs []string) (map[string][]*models.Task, error)
 }
@@ -81,15 +81,21 @@ func (s *TaskServiceImpl) GetTasksForList(ctx context.Context, listId string) ([
 		return nil, errors.New("could not get tasks for list: empty list ID")
 	}
 	tasksMap, err := s.taskRepo.FetchTasksGroupedByListId(ctx, []string{listId})
-	return tasksMap[listId], err
+	if tasks, ok := tasksMap[listId]; ok {
+		return tasks, err
+	}
+	return []*models.Task{}, err
 }
 
-func (s *TaskServiceImpl) GetTasksForUser(ctx context.Context, userId string) ([]*models.Task, error) {
+func (s *TaskServiceImpl) GetTasksByUser(ctx context.Context, userId string) ([]*models.Task, error) {
 	if userId == "" {
 		return nil, errors.New("could not get tasks for user: empty user ID")
 	}
 	tasksMap, err := s.taskRepo.FetchTasksGroupedByCreatorId(ctx, []string{userId})
-	return tasksMap[userId], err
+	if tasks, ok := tasksMap[userId]; ok {
+		return tasks, err
+	}
+	return []*models.Task{}, err
 }
 
 func (s *TaskServiceImpl) GetTasksGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.Task, error) {

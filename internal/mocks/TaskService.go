@@ -457,7 +457,7 @@ func (_c *MockTaskService_GetTasksForList_Call) RunAndReturn(run func(ctx contex
 }
 
 // GetTasksForUser provides a mock function for the type MockTaskService
-func (_mock *MockTaskService) GetTasksForUser(ctx context.Context, userId string) ([]*models.Task, error) {
+func (_mock *MockTaskService) GetTasksByUser(ctx context.Context, userId string) ([]*models.Task, error) {
 	ret := _mock.Called(ctx, userId)
 
 	if len(ret) == 0 {

@@ -79,7 +79,7 @@ func (h *TaskHandler) GetTasksForList(w http.ResponseWriter, r *http.Request) {
 
 func (h *TaskHandler) GetTasksForUser(w http.ResponseWriter, r *http.Request) {
 	userId := r.PathValue("id")
-	tasks, err := h.service.GetTasksForUser(r.Context(), userId)
+	tasks, err := h.service.GetTasksByUser(r.Context(), userId)
 	if err != nil {
 		respondWithError(w, http.StatusInternalServerError, err.Error())
 		return
