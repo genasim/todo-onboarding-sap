@@ -19,6 +19,7 @@ import (
 	"github.com/99designs/gqlgen/graphql/handler/lru"
 	"github.com/99designs/gqlgen/graphql/handler/transport"
 	"github.com/99designs/gqlgen/graphql/playground"
+	"github.com/rs/cors"
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
@@ -58,12 +59,12 @@ func main() {
 	resolver.SetUserService(userService)
 	resolver.SetTasklistMembersService(tasklistMembersService)
 
-	c := graph.Config{
+	graphConfig := graph.Config{
 		Resolvers: resolver,
 		Directives: graph.DirectiveRoot{
 			IsGithubUser: directives.IsGithubUserDirective,
 		}}
-	srv := handler.New(graph.NewExecutableSchema(c))
+	srv := handler.New(graph.NewExecutableSchema(graphConfig))
 
 	srv.AddTransport(transport.Options{})
 	srv.AddTransport(transport.GET{})
@@ -76,8 +77,15 @@ func main() {
 		Cache: lru.New[string](100),
 	})
 
+	c := cors.New(cors.Options{
+		AllowedOrigins:   []string{"http://localhost:8080"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"*"},
+		AllowCredentials: true,
+	})
+
 	http.Handle("/", playground.Handler("GraphQL playground", "/query"))
-	http.Handle("/graph", middleware.With(srv, middleware.HttpContext, middleware.Dataloaders(taskService, listService, userService, tasklistMembersService)))
+	http.Handle("/graph", middleware.With(srv, c.Handler, middleware.HttpContext, middleware.Dataloaders(taskService, listService, userService, tasklistMembersService)))
 
 	log.Printf("GraphQL server listening on http://localhost:%d/graph\n", envConfig.Port)
 	log.Printf("Connect to http://localhost:%d/ for GraphiQL playground", envConfig.Port)

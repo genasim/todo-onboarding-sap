@@ -12,6 +12,8 @@ import (
 	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/repository/database"
 	"todo-sap-onboarding/internal/services"
+
+	"github.com/rs/cors"
 )
 
 func main() {
@@ -66,7 +68,14 @@ func main() {
 	mux.HandleFunc("PUT /api/tasks/{id}/", taskHandler.UpdateTask)
 	mux.HandleFunc("DELETE /api/tasks/{id}/", taskHandler.DeleteTask)
 
-	httpRouter := middleware.With(mux, middleware.Logger, middleware.GithubAuth)
+	c := cors.New(cors.Options{
+		AllowedOrigins:   []string{"http://localhost:8080"},
+		AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"*"},
+		AllowCredentials: true,
+	})
+
+	httpRouter := middleware.With(mux, c.Handler, middleware.Logger, middleware.GithubAuth)
 
 	errChan := make(chan error)
 	ready := make(chan struct{})
