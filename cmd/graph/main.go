@@ -31,7 +31,14 @@ func main() {
 		port = defaultPort
 	}
 
-	envConfig := config.LoadEnvVars("TODO_SERVER_GRAPHQL_PORT")
+	//envConfig := config.LoadEnvVars("TODO_SERVER_GRAPHQL_PORT")
+	envConfig := &config.Config{
+		Port:       3031,
+		DBHost:     "localhost",
+		DBUser:     "genasim",
+		DBPassword: "12345678",
+		DBName:     "todo-onboarding",
+	}
 
 	ctx := context.Background()
 

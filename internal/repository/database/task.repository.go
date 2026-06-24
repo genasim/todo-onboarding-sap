@@ -24,13 +24,13 @@ func NewTaskRepository(pool *pgxpool.Pool) *TaskRepository {
 func (repo *TaskRepository) Create(ctx context.Context, dto models.TaskDto) (*models.Task, error) {
 	const query = `
 		INSERT INTO tasks (list_id, creator_id, title, description, is_completed) 
-		VALUES ($1, $2, $3, $4, $5)
+		VALUES ($1, (SELECT id FROM users WHERE email = $2), $3, $4, $5)
 		RETURNING id, creator_id, list_id, title, description, is_completed
 	`
 
 	var task models.Task
 	err := repo.pool.QueryRow(ctx, query,
-		dto.ListID, dto.CreatorID, dto.Title, dto.Description, dto.IsCompleted).Scan(
+		dto.ListID, dto.CreatorEmail, dto.Title, dto.Description, dto.IsCompleted).Scan(
 		&task.ID, &task.CreatorID, &task.ListID, &task.Title, &task.Description, &task.IsCompleted,
 	)
 	if err != nil {
@@ -98,7 +98,7 @@ func (repo *TaskRepository) FetchTasksGroupedByListId(ctx context.Context, listI
 	}
 
 	groupedTasks := lo.GroupBy(tasks, func(task *models.Task) string {
-		return task.CreatorID
+		return task.ListID
 	})
 	return groupedTasks, nil
 }

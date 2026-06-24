@@ -21,11 +21,11 @@ func NewTaskListRepo(pool *pgxpool.Pool) *TaskListRepo {
 func (r *TaskListRepo) Create(ctx context.Context, listDto models.TaskListDto) (*models.TaskList, error) {
 	const query = `
 		INSERT INTO task_lists (owner_id, title, description) 
-		VALUES ($1, $2, $3)
-		RETURNING id;`
+		VALUES ((SELECT id FROM users WHERE email = $1), $2, $3)
+		RETURNING id, owner_id;`
 
-	var newListID string
-	err := r.pool.QueryRow(ctx, query, listDto.OwnerID, listDto.Title, listDto.Description).Scan(&newListID)
+	var newListID, ownerId string
+	err := r.pool.QueryRow(ctx, query, listDto.OwnerEmail, listDto.Title, listDto.Description).Scan(&newListID, &ownerId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to insert task list: %w", err)
 	}
@@ -34,7 +34,7 @@ func (r *TaskListRepo) Create(ctx context.Context, listDto models.TaskListDto) (
 		ID:          newListID,
 		Title:       listDto.Title,
 		Description: listDto.Description,
-		OwnerID:     listDto.OwnerID,
+		OwnerID:     ownerId,
 	}
 	return &tasklist, nil
 }

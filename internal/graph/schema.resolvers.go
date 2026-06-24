@@ -18,12 +18,14 @@ import (
 )
 
 // CreateTasklist is the resolver for the createTasklist field.
-func (r *mutationResolver) CreateTasklist(ctx context.Context, input graphModel.TasklistInput) (*graphModel.Tasklist, error) {
+func (r *mutationResolver) CreateTasklist(ctx context.Context, input graphModel.CreateTasklistInput) (*graphModel.Tasklist, error) {
 	var description string
 	if input.Description != nil {
 		description = *input.Description
 	}
-	res, err := r.tasklistService.CreateList(ctx, input.Title, description, input.OwnerID)
+	user := ctx.Value(middleware.GitHubUserKey).(*auth.GitHubUser)
+
+	res, err := r.tasklistService.CreateList(ctx, input.Title, description, user.Email)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create tasklist: %w", err)
 	}
@@ -96,7 +98,9 @@ func (r *mutationResolver) CreateTask(ctx context.Context, input graphModel.Crea
 	if input.Description != nil {
 		description = *input.Description
 	}
-	task, err := r.taskService.CreateTask(ctx, input.Title, input.ListID, input.CreatorID, description)
+	user := ctx.Value(middleware.GitHubUserKey).(*auth.GitHubUser)
+
+	task, err := r.taskService.CreateTask(ctx, input.Title, input.ListID, user.Email, description)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create task: %w", err)
 	}

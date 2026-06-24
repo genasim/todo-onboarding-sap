@@ -44,7 +44,7 @@ type ComplexityRoot struct {
 	Mutation struct {
 		AddMemberToList      func(childComplexity int, listID string, userID string) int
 		CreateTask           func(childComplexity int, input model.CreateTaskInput) int
-		CreateTasklist       func(childComplexity int, input model.TasklistInput) int
+		CreateTasklist       func(childComplexity int, input model.CreateTasklistInput) int
 		CreateUser           func(childComplexity int) int
 		DeleteTask           func(childComplexity int, id string) int
 		DeleteTasklist       func(childComplexity int, id string) int
@@ -98,7 +98,7 @@ type ComplexityRoot struct {
 // region    ************************** generated!.gotpl **************************
 
 type MutationResolver interface {
-	CreateTasklist(ctx context.Context, input model.TasklistInput) (*model.Tasklist, error)
+	CreateTasklist(ctx context.Context, input model.CreateTasklistInput) (*model.Tasklist, error)
 	DeleteTasklist(ctx context.Context, id string) (string, error)
 	AddMemberToList(ctx context.Context, listID string, userID string) (bool, error)
 	RemoveMemberFromList(ctx context.Context, listID string, userID string) (bool, error)
@@ -183,7 +183,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.CreateTasklist(childComplexity, args["input"].(model.TasklistInput)), true
+		return e.ComplexityRoot.Mutation.CreateTasklist(childComplexity, args["input"].(model.CreateTasklistInput)), true
 	case "Mutation.createUser":
 		if e.ComplexityRoot.Mutation.CreateUser == nil {
 			break
@@ -441,7 +441,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 	ec := newExecutionContext(opCtx, e, make(chan graphql.DeferredResult))
 	inputUnmarshalMap := graphql.BuildUnmarshalerMap(
 		ec.unmarshalInputCreateTaskInput,
-		ec.unmarshalInputTasklistInput,
+		ec.unmarshalInputCreateTasklistInput,
 		ec.unmarshalInputUpdateTaskInput,
 		ec.unmarshalInputUserInput,
 	)
@@ -752,8 +752,8 @@ func (ec *executionContext) field_Mutation_createTasklist_args(ctx context.Conte
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input",
-		func(ctx context.Context, v any) (model.TasklistInput, error) {
-			return ec.unmarshalNTasklistInput2todoᚑsapᚑonboardingᚋinternalᚋgraphᚋmodelᚐTasklistInput(ctx, v)
+		func(ctx context.Context, v any) (model.CreateTasklistInput, error) {
+			return ec.unmarshalNCreateTasklistInput2todoᚑsapᚑonboardingᚋinternalᚋgraphᚋmodelᚐCreateTasklistInput(ctx, v)
 		})
 	if err != nil {
 		return nil, err
@@ -996,7 +996,7 @@ func (ec *executionContext) _Mutation_createTasklist(ctx context.Context, field 
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().CreateTasklist(ctx, fc.Args["input"].(model.TasklistInput))
+			return ec.Resolvers.Mutation().CreateTasklist(ctx, fc.Args["input"].(model.CreateTasklistInput))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
@@ -3519,7 +3519,7 @@ func (ec *executionContext) unmarshalInputCreateTaskInput(ctx context.Context, o
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"listID", "creatorId", "title", "description"}
+	fieldsInOrder := [...]string{"listID", "title", "description"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -3533,13 +3533,6 @@ func (ec *executionContext) unmarshalInputCreateTaskInput(ctx context.Context, o
 				return it, err
 			}
 			it.ListID = data
-		case "creatorId":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("creatorId"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.CreatorID = data
 		case "title":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("title"))
 			data, err := ec.unmarshalNString2string(ctx, v)
@@ -3559,8 +3552,8 @@ func (ec *executionContext) unmarshalInputCreateTaskInput(ctx context.Context, o
 	return it, nil
 }
 
-func (ec *executionContext) unmarshalInputTasklistInput(ctx context.Context, obj any) (model.TasklistInput, error) {
-	var it model.TasklistInput
+func (ec *executionContext) unmarshalInputCreateTasklistInput(ctx context.Context, obj any) (model.CreateTasklistInput, error) {
+	var it model.CreateTasklistInput
 	if obj == nil {
 		return it, nil
 	}
@@ -3570,20 +3563,13 @@ func (ec *executionContext) unmarshalInputTasklistInput(ctx context.Context, obj
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"ownerId", "title", "description", "members"}
+	fieldsInOrder := [...]string{"title", "description", "members"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
 			continue
 		}
 		switch k {
-		case "ownerId":
-			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("ownerId"))
-			data, err := ec.unmarshalNString2string(ctx, v)
-			if err != nil {
-				return it, err
-			}
-			it.OwnerID = data
 		case "title":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("title"))
 			data, err := ec.unmarshalNString2string(ctx, v)
@@ -4851,6 +4837,11 @@ func (ec *executionContext) unmarshalNCreateTaskInput2todoᚑsapᚑonboardingᚋ
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNCreateTasklistInput2todoᚑsapᚑonboardingᚋinternalᚋgraphᚋmodelᚐCreateTasklistInput(ctx context.Context, v any) (model.CreateTasklistInput, error) {
+	res, err := ec.unmarshalInputCreateTasklistInput(ctx, v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNID2string(ctx context.Context, v any) (string, error) {
 	res, err := graphql.UnmarshalID(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -4941,11 +4932,6 @@ func (ec *executionContext) marshalNTasklist2ᚖtodoᚑsapᚑonboardingᚋintern
 		return graphql.Null
 	}
 	return ec._Tasklist(ctx, sel, v)
-}
-
-func (ec *executionContext) unmarshalNTasklistInput2todoᚑsapᚑonboardingᚋinternalᚋgraphᚋmodelᚐTasklistInput(ctx context.Context, v any) (model.TasklistInput, error) {
-	res, err := ec.unmarshalInputTasklistInput(ctx, v)
-	return res, graphql.ErrorOnPath(ctx, err)
 }
 
 func (ec *executionContext) unmarshalNUpdateTaskInput2todoᚑsapᚑonboardingᚋinternalᚋgraphᚋmodelᚐUpdateTaskInput(ctx context.Context, v any) (model.UpdateTaskInput, error) {

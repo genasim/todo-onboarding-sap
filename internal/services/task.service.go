@@ -36,8 +36,8 @@ func NewTaskService(taskRepo TaskRepository) *TaskServiceImpl {
 	}
 }
 
-func (s *TaskServiceImpl) CreateTask(ctx context.Context, title, listId, creatorId, description string) (*models.Task, error) {
-	dto := models.NewTaskDto(listId, creatorId, title, description, false)
+func (s *TaskServiceImpl) CreateTask(ctx context.Context, title, listId, creatorEmail, description string) (*models.Task, error) {
+	dto := models.NewTaskDto(listId, creatorEmail, title, description, false)
 	if dto == nil {
 		return nil, errors.New("could not create task dto: invalid input")
 	}

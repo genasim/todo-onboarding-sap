@@ -4,9 +4,14 @@ package model
 
 type CreateTaskInput struct {
 	ListID      string  `json:"listID"`
-	CreatorID   string  `json:"creatorId"`
 	Title       string  `json:"title"`
 	Description *string `json:"description,omitempty"`
+}
+
+type CreateTasklistInput struct {
+	Title       string   `json:"title"`
+	Description *string  `json:"description,omitempty"`
+	Members     []string `json:"members,omitempty"`
 }
 
 type Mutation struct {
@@ -34,13 +39,6 @@ type Tasklist struct {
 	Description *string `json:"description,omitempty"`
 	Members     []*User `json:"members"`
 	Tasks       []*Task `json:"tasks"`
-}
-
-type TasklistInput struct {
-	OwnerID     string   `json:"ownerId"`
-	Title       string   `json:"title"`
-	Description *string  `json:"description,omitempty"`
-	Members     []string `json:"members,omitempty"`
 }
 
 type UpdateTaskInput struct {

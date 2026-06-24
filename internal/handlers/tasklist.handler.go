@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"todo-sap-onboarding/internal/auth"
+	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/models"
 	"todo-sap-onboarding/internal/services"
 
@@ -31,6 +33,7 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 		respondWithError(w, http.StatusBadRequest, "Invalid request payload")
 		return
 	}
+	user := r.Context().Value(middleware.GitHubUserKey).(*auth.GitHubUser)
 
 	var err error
 	defer func() {
@@ -38,7 +41,7 @@ func (h *TaskListHandler) CreateList(w http.ResponseWriter, r *http.Request) {
 			respondWithError(w, http.StatusInternalServerError, err.Error())
 		}
 	}()
-	list, err := h.svc.CreateList(r.Context(), req.Title, req.Description, req.OwnerID)
+	list, err := h.svc.CreateList(r.Context(), req.Title, req.Description, user.Email)
 	if err != nil {
 		return
 	}
