@@ -30,6 +30,10 @@ func (r *mutationResolver) CreateTasklist(ctx context.Context, input graphModel.
 		return nil, fmt.Errorf("failed to create tasklist: %w", err)
 	}
 
+	if err = r.tasklistMembersService.AddUserToList(ctx, res.ID, res.OwnerID); err != nil {
+		return nil, err
+	}
+
 	return new(models.TaskListToGraphql(res)), nil
 }
 

@@ -7,9 +7,9 @@ type Task {
     title: String!
     description: String
     isCompleted: Boolean!
-    listID: String!
+    listID: ID!
     tasklist: Tasklist!
-    creatorId: String!
+    creatorId: ID!
     creator: User!
 }
 
