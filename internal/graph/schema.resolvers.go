@@ -178,6 +178,19 @@ func (r *queryResolver) Users(ctx context.Context) ([]*graphModel.User, error) {
 	}), nil
 }
 
+// Me is the resolver for the me field. It returns info for the currently logged-in user based on the email in their token.
+func (r *queryResolver) Me(ctx context.Context) (*graphModel.User, error) {
+	githubUser, ok := ctx.Value(middleware.GitHubUserKey).(*auth.GitHubUser)
+	if !ok {
+		return nil, errors.New("could not retrieve Github user info from request")
+	}
+	user, err := r.userService.GetUserByEmail(ctx, githubUser.Email)
+	if err != nil {
+		return nil, fmt.Errorf("failed to fetch info for me: %w", err)
+	}
+	return new(models.UserToGraphql(user)), nil
+}
+
 // Tasklist is the resolver for the tasklist field.
 func (r *queryResolver) Tasklist(ctx context.Context, id string) (*graphModel.Tasklist, error) {
 	list, err := r.tasklistService.GetList(ctx, id)

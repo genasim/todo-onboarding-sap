@@ -1,3 +1,7 @@
+directive @isGithubUser on FIELD_DEFINITION
+directive @isOwner on FIELD_DEFINITION
+directive @isMember on FIELD_DEFINITION
+
 type Task {
     id: ID!
     title: String!
@@ -52,14 +56,13 @@ input CreateTasklistInput {
     members: [String!]
 }
 
-directive @isGithubUser on FIELD_DEFINITION
-
 type Query {
     task(id: ID!): Task @isGithubUser
     tasks: [Task!]! @isGithubUser
 
     user(id: ID!): User @isGithubUser
     users: [User!]! @isGithubUser
+    me: User @isGithubUser
 
     tasklist(id: ID!): Tasklist @isGithubUser
     tasklists: [Tasklist!]! @isGithubUser

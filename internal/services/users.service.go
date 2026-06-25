@@ -14,10 +14,12 @@ type UserService interface {
 	GetUsersByIDs(ctx context.Context, userIDs []string) ([]*models.User, error)
 	UpdateUser(ctx context.Context, user models.User) error
 	DeleteUser(ctx context.Context, userId string) (string, error)
+	GetUserByEmail(ctx context.Context, email string) (*models.User, error)
 }
 
 type UserRepository interface {
 	repository.Repository[models.UserDto, models.User]
+	FetchUserByEmail(ctx context.Context, email string) (*models.User, error)
 }
 
 type UserServiceImpl struct {
@@ -43,6 +45,13 @@ func (s *UserServiceImpl) GetUser(ctx context.Context, userId string) (*models.U
 		return nil, errors.New("cannot fetch task list based on empty ID")
 	}
 	return s.repo.FetchByID(ctx, userId)
+}
+
+func (s *UserServiceImpl) GetUserByEmail(ctx context.Context, email string) (*models.User, error) {
+	if email == "" {
+		return nil, errors.New("cannot fetch task list based on empty email")
+	}
+	return s.repo.FetchUserByEmail(ctx, email)
 }
 
 func (s *UserServiceImpl) GetUsers(ctx context.Context) ([]*models.User, error) {
