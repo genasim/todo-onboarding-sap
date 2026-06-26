@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"todo-sap-onboarding/internal/auth"
+	"todo-sap-onboarding/internal/graph/directives"
 	graphModel "todo-sap-onboarding/internal/graph/model"
 	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/models"
@@ -84,6 +85,18 @@ func (r *mutationResolver) DeleteUser(ctx context.Context, id string) (string, e
 		return "", fmt.Errorf("failed to delete user with id %s: %w", id, err)
 	}
 	return deletedUserId, nil
+}
+
+// DeleteMe is the resolver for the deleteMe field.
+func (r *mutationResolver) DeleteMe(ctx context.Context) (string, error) {
+	me, ok := ctx.Value(directives.UserContextKey).(*models.User)
+	if !ok {
+		return "", errors.New("user in context has invalid type")
+	}
+	if me == nil {
+		return "", errors.New("could not retrieve user from context")
+	}
+	return r.userService.DeleteUser(ctx, me.ID)
 }
 
 // UpdateUser is the resolver for the updateUser field.
@@ -196,8 +209,8 @@ func (r *queryResolver) Me(ctx context.Context) (*graphModel.User, error) {
 }
 
 // Tasklist is the resolver for the tasklist field.
-func (r *queryResolver) Tasklist(ctx context.Context, id string) (*graphModel.Tasklist, error) {
-	list, err := r.tasklistService.GetList(ctx, id)
+func (r *queryResolver) Tasklist(ctx context.Context, listID string) (*graphModel.Tasklist, error) {
+	list, err := r.tasklistService.GetList(ctx, listID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tasklist: %w", err)
 	}

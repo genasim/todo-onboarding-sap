@@ -19,7 +19,7 @@ type TaskListService interface {
 	GetLists(ctx context.Context) ([]*models.TaskList, error)
 	GetListsBulkedByIDs(ctx context.Context, listIDs []string) ([]*models.TaskList, error)
 	DeleteList(ctx context.Context, listID string) (string, error)
-	IsUserOwner(ctx context.Context, listID, userEmail string) (bool, error)
+	IsUserOwner(ctx context.Context, listID, userId string) (bool, error)
 }
 
 type TaskListServiceImpl struct {
@@ -65,12 +65,12 @@ func (s *TaskListServiceImpl) DeleteList(ctx context.Context, listID string) (st
 	return s.listRepo.Delete(ctx, listID)
 }
 
-func (s *TaskListServiceImpl) IsUserOwner(ctx context.Context, listID, userEmail string) (bool, error) {
+func (s *TaskListServiceImpl) IsUserOwner(ctx context.Context, listID, userID string) (bool, error) {
 	if listID == "" {
 		return false, errors.New("cannot check task list ownership based on empty list ID")
 	}
-	if userEmail == "" {
+	if userID == "" {
 		return false, errors.New("cannot check task list ownership based on empty user email")
 	}
-	return s.listRepo.IsUserOwnerOfListByEmail(ctx, listID, userEmail)
+	return s.listRepo.IsUserOwnerOfListByEmail(ctx, listID, userID)
 }

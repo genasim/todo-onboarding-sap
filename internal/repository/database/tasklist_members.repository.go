@@ -111,3 +111,18 @@ func (t *TasklistMembersRepo) GetMembersGroupedByListId(ctx context.Context, lis
 	}
 	return groupedMembers, nil
 }
+
+func (t *TasklistMembersRepo) IsUserMemberOfTaskList(ctx context.Context, listID, userID string) (bool, error) {
+	const query = `
+			SELECT EXISTS (
+				SELECT 1 FROM tasklist_users_join
+				WHERE list_id = $1 AND user_id = $2
+			);`
+
+	var isMember bool
+	err := t.pool.QueryRow(ctx, query, listID, userID).Scan(&isMember)
+	if err != nil {
+		return false, fmt.Errorf("failed to check if user with id %s is member of list with id %s: %w", userID, listID, err)
+	}
+	return isMember, nil
+}

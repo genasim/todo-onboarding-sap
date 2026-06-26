@@ -11,6 +11,7 @@ type TasklistMembersRepository interface {
 	RemoveMembersFromList(ctx context.Context, listID string, userIDs []string) error
 	GetListsGroupedByMemberId(ctx context.Context, memberIDs []string) (map[string][]*models.TaskList, error)
 	GetMembersGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.User, error)
+	IsUserMemberOfTaskList(ctx context.Context, listID, userID string) (bool, error)
 }
 
 type TasklistMembersService interface {
@@ -21,6 +22,7 @@ type TasklistMembersService interface {
 	GetListMembers(ctx context.Context, listId string) ([]*models.User, error)
 	GetListsGroupedByMemberId(ctx context.Context, userIDs []string) (map[string][]*models.TaskList, error)
 	GetUsersGroupedByListId(ctx context.Context, listIDs []string) (map[string][]*models.User, error)
+	IsUserMemberOfList(ctx context.Context, listID, userID string) (bool, error)
 }
 
 type TasklistMembersServiceImpl struct {
@@ -105,4 +107,14 @@ func (t *TasklistMembersServiceImpl) GetUsersGroupedByListId(ctx context.Context
 		return map[string][]*models.User{}, nil
 	}
 	return t.tasklistMembersRepo.GetMembersGroupedByListId(ctx, listIDs)
+}
+
+func (t *TasklistMembersServiceImpl) IsUserMemberOfList(ctx context.Context, listID, userID string) (bool, error) {
+	if listID == "" {
+		return false, errors.New("cannot check if user is member of list with empty listId")
+	}
+	if userID == "" {
+		return false, errors.New("cannot check if user is member of list with empty userId")
+	}
+	return t.tasklistMembersRepo.IsUserMemberOfTaskList(ctx, listID, userID)
 }

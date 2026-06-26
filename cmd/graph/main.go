@@ -71,6 +71,8 @@ func main() {
 		Directives: graph.DirectiveRoot{
 			IsGithubUser: directives.IsGithubUserDirective,
 			IsOwner:      directives.IsOwnerDirective(listService),
+			Me:           directives.MeDirective(userService),
+			IsMember:     directives.IsMemberDirective(tasklistMembersService),
 		}}
 	srv := handler.New(graph.NewExecutableSchema(graphConfig))
 

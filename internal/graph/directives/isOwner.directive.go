@@ -4,24 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"todo-sap-onboarding/internal/auth"
+	"todo-sap-onboarding/internal/models"
 	"todo-sap-onboarding/internal/services"
-
-	"todo-sap-onboarding/internal/middleware"
 
 	"github.com/99designs/gqlgen/graphql"
 )
 
 func IsOwnerDirective(tasklistService services.TaskListService) Directive {
 	return func(ctx context.Context, _ any, next graphql.Resolver) (res any, err error) {
-		gitHubUser, ok := ctx.Value(middleware.GitHubUserKey).(*auth.GitHubUser)
-		if gitHubUser == nil {
-			return nil, errors.New("unauthorized: missing user in context")
-		}
-		if !ok {
-			return nil, errors.New("invalid user type in context")
-		}
-
 		fieldCtx := graphql.GetFieldContext(ctx)
 		if fieldCtx == nil {
 			return nil, errors.New("field context is nil")
@@ -34,7 +24,12 @@ func IsOwnerDirective(tasklistService services.TaskListService) Directive {
 			return nil, errors.New("bad request: missing listID argument")
 		}
 
-		isOwner, err := tasklistService.IsUserOwner(ctx, listID, gitHubUser.Email)
+		user, ok := ctx.Value(UserContextKey).(*models.User)
+		if !ok {
+			return nil, errors.New("invalid user type in context")
+		}
+
+		isOwner, err := tasklistService.IsUserOwner(ctx, listID, user.ID)
 		if err != nil {
 			return nil, fmt.Errorf("tasklist with id %s not found", listID)
 		}
