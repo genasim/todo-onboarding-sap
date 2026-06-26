@@ -49,7 +49,7 @@ type ComplexityRoot struct {
 		CreateTasklist       func(childComplexity int, input model.CreateTasklistInput) int
 		CreateUser           func(childComplexity int) int
 		DeleteTask           func(childComplexity int, id string) int
-		DeleteTasklist       func(childComplexity int, id string) int
+		DeleteTasklist       func(childComplexity int, listID string) int
 		DeleteUser           func(childComplexity int, id string) int
 		RemoveMemberFromList func(childComplexity int, listID string, userID string) int
 		UpdateTask           func(childComplexity int, id string, input model.UpdateTaskInput) int
@@ -102,7 +102,7 @@ type ComplexityRoot struct {
 
 type MutationResolver interface {
 	CreateTasklist(ctx context.Context, input model.CreateTasklistInput) (*model.Tasklist, error)
-	DeleteTasklist(ctx context.Context, id string) (string, error)
+	DeleteTasklist(ctx context.Context, listID string) (string, error)
 	AddMemberToList(ctx context.Context, listID string, userID string) (bool, error)
 	RemoveMemberFromList(ctx context.Context, listID string, userID string) (bool, error)
 	CreateUser(ctx context.Context) (*model.User, error)
@@ -215,7 +215,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.DeleteTasklist(childComplexity, args["id"].(string)), true
+		return e.ComplexityRoot.Mutation.DeleteTasklist(childComplexity, args["listID"].(string)), true
 	case "Mutation.deleteUser":
 		if e.ComplexityRoot.Mutation.DeleteUser == nil {
 			break
@@ -789,14 +789,14 @@ func (ec *executionContext) field_Mutation_deleteTask_args(ctx context.Context, 
 func (ec *executionContext) field_Mutation_deleteTasklist_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "listID",
 		func(ctx context.Context, v any) (string, error) {
 			return ec.unmarshalNID2string(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["id"] = arg0
+	args["listID"] = arg0
 	return args, nil
 }
 
@@ -1063,20 +1063,27 @@ func (ec *executionContext) _Mutation_deleteTasklist(ctx context.Context, field 
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().DeleteTasklist(ctx, fc.Args["id"].(string))
+			return ec.Resolvers.Mutation().DeleteTasklist(ctx, fc.Args["listID"].(string))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsOwner == nil {
+					var zeroVal string
+					return zeroVal, errors.New("directive isOwner is not implemented")
+				}
+				return ec.Directives.IsOwner(ctx, nil, directive0)
+			}
+			directive2 := func(ctx context.Context) (any, error) {
 				if ec.Directives.IsGithubUser == nil {
 					var zeroVal string
 					return zeroVal, errors.New("directive isGithubUser is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.IsGithubUser(ctx, nil, directive1)
 			}
 
-			next = directive1
+			next = directive2
 			return next
 		},
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -1132,8 +1139,15 @@ func (ec *executionContext) _Mutation_addMemberToList(ctx context.Context, field
 				}
 				return ec.Directives.IsGithubUser(ctx, nil, directive0)
 			}
+			directive2 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsOwner == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive isOwner is not implemented")
+				}
+				return ec.Directives.IsOwner(ctx, nil, directive1)
+			}
 
-			next = directive1
+			next = directive2
 			return next
 		},
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -1189,8 +1203,15 @@ func (ec *executionContext) _Mutation_removeMemberFromList(ctx context.Context, 
 				}
 				return ec.Directives.IsGithubUser(ctx, nil, directive0)
 			}
+			directive2 := func(ctx context.Context) (any, error) {
+				if ec.Directives.IsOwner == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive isOwner is not implemented")
+				}
+				return ec.Directives.IsOwner(ctx, nil, directive1)
+			}
 
-			next = directive1
+			next = directive2
 			return next
 		},
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {

@@ -88,6 +88,19 @@ func (r *TaskListRepo) Delete(ctx context.Context, tasklistID string) (string, e
 	return tasklistID, nil
 }
 
+func (r *TaskListRepo) IsUserOwnerOfListByEmail(ctx context.Context, listID, userEmail string) (bool, error) {
+	const query = `
+			SELECT EXISTS (
+				SELECT 1 FROM task_lists tl
+				JOIN users u ON tl.owner_id = u.id
+				WHERE tl.id = $1 AND u.email = $2
+			);`
+
+	var isOwner bool
+	err := r.pool.QueryRow(ctx, query, listID, userEmail).Scan(&isOwner)
+	return isOwner, err
+}
+
 func (r *TaskListRepo) fetchAll(ctx context.Context, query string, args ...any) ([]*models.TaskList, error) {
 	rows, err := r.pool.Query(ctx, query, args...)
 	if err != nil {

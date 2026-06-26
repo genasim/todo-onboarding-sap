@@ -70,15 +70,15 @@ type Query {
 
 type Mutation {
     createTasklist(input: CreateTasklistInput!): Tasklist! @isGithubUser
-    deleteTasklist(id: ID!): ID! @isGithubUser
-    addMemberToList(listID: ID!, userId: ID!): Boolean! @isGithubUser
-    removeMemberFromList(listID: ID!, userId: ID!): Boolean! @isGithubUser
+    deleteTasklist(listID: ID!): ID! @isOwner @isGithubUser
+    addMemberToList(listID: ID!, userId: ID!): Boolean! @isOwner @isGithubUser
+    removeMemberFromList(listID: ID!, userId: ID!): Boolean! @isOwner @isGithubUser
 
     createUser: User! @isGithubUser
     deleteUser(id: ID!): ID! @isGithubUser
     updateUser(id: ID!, input: UserInput!): Boolean! @isGithubUser
 
-    createTask(input: CreateTaskInput!): Task! @isGithubUser
-    updateTask(id: ID!, input: UpdateTaskInput!): Boolean! @isGithubUser
-    deleteTask(id: ID!): ID! @isGithubUser
+    createTask(input: CreateTaskInput!): Task! @isMember @isGithubUser
+    updateTask(id: ID!, input: UpdateTaskInput!): Boolean! @isMember @isGithubUser
+    deleteTask(id: ID!): ID! @isMember @isGithubUser
 }

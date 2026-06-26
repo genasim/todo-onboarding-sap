@@ -38,8 +38,8 @@ func (r *mutationResolver) CreateTasklist(ctx context.Context, input graphModel.
 }
 
 // DeleteTasklist is the resolver for the deleteTasklist field.
-func (r *mutationResolver) DeleteTasklist(ctx context.Context, id string) (string, error) {
-	deletedId, err := r.tasklistService.DeleteList(ctx, id)
+func (r *mutationResolver) DeleteTasklist(ctx context.Context, listID string) (string, error) {
+	deletedId, err := r.tasklistService.DeleteList(ctx, listID)
 	if err != nil {
 		return "", fmt.Errorf("failed to delete tasklist: %w", err)
 	}
