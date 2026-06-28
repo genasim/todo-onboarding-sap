@@ -177,33 +177,3 @@ func TestTaskListService_GetListsBulkedByIDs(t *testing.T) {
 		}
 	})
 }
-
-func TestTaskListService_GetListsByOwner(t *testing.T) {
-	t.Parallel()
-	t.Run("should get lists successfully", func(t *testing.T) {
-		t.Parallel()
-		mockRepo := mocks.NewMockTasklistRepository(t)
-		service := services.NewTaskListService(mockRepo)
-
-		const ownerID = "user-1"
-		expectedLists := []*models.TaskList{{ID: "list-1", OwnerID: ownerID}}
-		mockRepo.EXPECT().FetchByOwner(mock.Anything, ownerID).Return(expectedLists, nil).Once()
-
-		lists, err := service.GetListsByOwner(context.Background(), ownerID)
-
-		if assert.NoError(t, err) {
-			assert.Equal(t, expectedLists, lists)
-		}
-	})
-
-	t.Run("should return error for empty owner ID", func(t *testing.T) {
-		t.Parallel()
-		mockRepo := mocks.NewMockTasklistRepository(t)
-		service := services.NewTaskListService(mockRepo)
-
-		lists, err := service.GetListsByOwner(context.Background(), "")
-
-		assert.Error(t, err)
-		assert.Nil(t, lists)
-	})
-}

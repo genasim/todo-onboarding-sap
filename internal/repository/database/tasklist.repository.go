@@ -25,7 +25,7 @@ func (r *TaskListRepo) Create(ctx context.Context, listDto models.TaskListDto) (
 		RETURNING id, owner_id;`
 
 	var newListID, ownerId string
-	err := r.pool.QueryRow(ctx, query, listDto.OwnerEmail, listDto.Title, listDto.Description).Scan(&newListID, &ownerId)
+	err := r.pool.QueryRow(ctx, query, listDto.OwnerID, listDto.Title, listDto.Description).Scan(&newListID, &ownerId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to insert task list: %w", err)
 	}
@@ -86,6 +86,18 @@ func (r *TaskListRepo) Delete(ctx context.Context, tasklistID string) (string, e
 		return "", fmt.Errorf("failed to delete task list: %w", err)
 	}
 	return tasklistID, nil
+}
+
+func (r *TaskListRepo) IsUserOwnerOfListByEmail(ctx context.Context, listID, userID string) (bool, error) {
+	const query = `
+			SELECT EXISTS (
+				SELECT 1 FROM task_lists
+				WHERE id = $1 AND owner_id = $2
+			);`
+
+	var isOwner bool
+	err := r.pool.QueryRow(ctx, query, listID, userID).Scan(&isOwner)
+	return isOwner, err
 }
 
 func (r *TaskListRepo) fetchAll(ctx context.Context, query string, args ...any) ([]*models.TaskList, error) {

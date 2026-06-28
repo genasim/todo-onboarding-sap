@@ -18,6 +18,13 @@ import (
 
 func main() {
 	envConfig := config.LoadEnvVars("TODO_SERVER_HTTP_PORT")
+	//envConfig := &config.Config{
+	//	Port:       3030,
+	//	DBHost:     "localhost",
+	//	DBUser:     "genasim",
+	//	DBPassword: "12345678",
+	//	DBName:     "todo-onboarding",
+	//}
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -43,7 +50,7 @@ func main() {
 
 	listRepo := database.NewTaskListRepo(pool)
 	listService := services.NewTaskListService(listRepo)
-	listHandler := handlers.NewTaskListHandler(listService, taskService, tasklistMembersService)
+	listHandler := handlers.NewTaskListHandler(listService, taskService, tasklistMembersService, userService)
 
 	mux.HandleFunc("GET /api/tasklists/", listHandler.GetAllLists)
 	mux.HandleFunc("POST /api/tasklists/", listHandler.CreateList)

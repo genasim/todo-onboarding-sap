@@ -10,6 +10,7 @@ import (
 type TasklistRepository interface {
 	repository.Repository[models.TaskListDto, models.TaskList]
 	FetchByOwner(ctx context.Context, ownerID string) ([]*models.TaskList, error)
+	IsUserOwnerOfListByEmail(ctx context.Context, listID, userEmail string) (bool, error)
 }
 
 type TaskListService interface {
@@ -17,8 +18,8 @@ type TaskListService interface {
 	GetList(ctx context.Context, listID string) (*models.TaskList, error)
 	GetLists(ctx context.Context) ([]*models.TaskList, error)
 	GetListsBulkedByIDs(ctx context.Context, listIDs []string) ([]*models.TaskList, error)
-	GetListsByOwner(ctx context.Context, ownerID string) ([]*models.TaskList, error)
 	DeleteList(ctx context.Context, listID string) (string, error)
+	IsUserOwner(ctx context.Context, listID, userId string) (bool, error)
 }
 
 type TaskListServiceImpl struct {
@@ -57,16 +58,19 @@ func (s *TaskListServiceImpl) GetListsBulkedByIDs(ctx context.Context, listIDs [
 	return s.listRepo.FetchByIDsBulk(ctx, listIDs)
 }
 
-func (s *TaskListServiceImpl) GetListsByOwner(ctx context.Context, ownerID string) ([]*models.TaskList, error) {
-	if ownerID == "" {
-		return nil, errors.New("cannot fetch task lists based on empty owner ID")
-	}
-	return s.listRepo.FetchByOwner(ctx, ownerID)
-}
-
 func (s *TaskListServiceImpl) DeleteList(ctx context.Context, listID string) (string, error) {
 	if listID == "" {
 		return "", errors.New("could not delete task list based on empty ID")
 	}
 	return s.listRepo.Delete(ctx, listID)
+}
+
+func (s *TaskListServiceImpl) IsUserOwner(ctx context.Context, listID, userID string) (bool, error) {
+	if listID == "" {
+		return false, errors.New("cannot check task list ownership based on empty list ID")
+	}
+	if userID == "" {
+		return false, errors.New("cannot check task list ownership based on empty user email")
+	}
+	return s.listRepo.IsUserOwnerOfListByEmail(ctx, listID, userID)
 }

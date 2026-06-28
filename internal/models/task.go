@@ -3,27 +3,27 @@ package models
 import "todo-sap-onboarding/internal/graph/model"
 
 type TaskDto struct {
-	ListID       string `json:"list_id"`
-	CreatorEmail string `json:"creator_email"`
-	Title        string `json:"title"`
-	Description  string `json:"description"`
-	IsCompleted  bool   `json:"is_completed"`
-}
-
-type Task struct {
 	ListID      string `json:"list_id"`
 	CreatorID   string `json:"creator_id"`
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	IsCompleted bool   `json:"is_completed"`
+}
+
+type Task struct {
 	ID          string `json:"id"`
+	ListID      string `json:"list_id"`
+	CreatorID   string `json:"creator_id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	IsCompleted bool   `json:"is_completed"`
 }
 
 func (t Task) GetID() string {
 	return t.ListID
 }
 
-func NewTaskDto(listID, creatorEmail, title, description string, isCompleted bool) *TaskDto {
+func NewTaskDto(listID, creatorId, title, description string, isCompleted bool) *TaskDto {
 	if title == "" {
 		return nil
 	}
@@ -32,16 +32,16 @@ func NewTaskDto(listID, creatorEmail, title, description string, isCompleted boo
 		return nil
 	}
 
-	if creatorEmail == "" {
+	if creatorId == "" {
 		return nil
 	}
 
 	return &TaskDto{
-		ListID:       listID,
-		CreatorEmail: creatorEmail,
-		Title:        title,
-		Description:  description,
-		IsCompleted:  isCompleted,
+		ListID:      listID,
+		CreatorID:   creatorId,
+		Title:       title,
+		Description: description,
+		IsCompleted: isCompleted,
 	}
 }
 

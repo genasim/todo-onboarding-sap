@@ -16,14 +16,16 @@ type TaskListHandler struct {
 	svc                    services.TaskListService
 	taskService            services.TaskService
 	tasklistMembersService services.TasklistMembersService
+	userService            services.UserService
 }
 
 func NewTaskListHandler(taskListService services.TaskListService, taskService services.TaskService,
-	tasklistMembersService services.TasklistMembersService) *TaskListHandler {
+	tasklistMembersService services.TasklistMembersService, userService services.UserService) *TaskListHandler {
 	return &TaskListHandler{
 		svc:                    taskListService,
 		taskService:            taskService,
 		tasklistMembersService: tasklistMembersService,
+		userService:            userService,
 	}
 }
 
@@ -120,6 +122,24 @@ func (h *TaskListHandler) GetAllLists(w http.ResponseWriter, r *http.Request) {
 
 func (h *TaskListHandler) DeleteTaskList(w http.ResponseWriter, r *http.Request) {
 	listID := r.PathValue("id")
+	gitHubUser := r.Context().Value(middleware.GitHubUserKey).(*auth.GitHubUser)
+
+	user, err := h.userService.GetUserByEmail(r.Context(), gitHubUser.Email)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Could not delete tasklist; could not confirm user")
+		return
+	}
+	list, err := h.svc.GetList(r.Context(), listID)
+	if err != nil {
+		respondWithError(w, http.StatusInternalServerError, "Could not delete tasklist; could not get list")
+		return
+	}
+
+	if list.OwnerID != user.ID {
+		respondWithError(w, http.StatusForbidden, "Forbidden; cannot delete task list of which you are not the owner")
+		return
+	}
+
 	deleteById(w, func() (string, error) {
 		return h.svc.DeleteList(r.Context(), listID)
 	}, "Task list deleted successfully")

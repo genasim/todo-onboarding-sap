@@ -37,9 +37,9 @@ type ResolverRoot interface {
 }
 
 type DirectiveRoot struct {
-	IsGithubUser func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	IsMember     func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
-	IsOwner      func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+	Auth     func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+	IsMember func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
+	IsOwner  func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error)
 }
 
 type ComplexityRoot struct {
@@ -48,8 +48,9 @@ type ComplexityRoot struct {
 		CreateTask           func(childComplexity int, input model.CreateTaskInput) int
 		CreateTasklist       func(childComplexity int, input model.CreateTasklistInput) int
 		CreateUser           func(childComplexity int) int
+		DeleteMe             func(childComplexity int) int
 		DeleteTask           func(childComplexity int, id string) int
-		DeleteTasklist       func(childComplexity int, id string) int
+		DeleteTasklist       func(childComplexity int, listID string) int
 		DeleteUser           func(childComplexity int, id string) int
 		RemoveMemberFromList func(childComplexity int, listID string, userID string) int
 		UpdateTask           func(childComplexity int, id string, input model.UpdateTaskInput) int
@@ -59,7 +60,7 @@ type ComplexityRoot struct {
 	Query struct {
 		Me        func(childComplexity int) int
 		Task      func(childComplexity int, id string) int
-		Tasklist  func(childComplexity int, id string) int
+		Tasklist  func(childComplexity int, listID string) int
 		Tasklists func(childComplexity int) int
 		Tasks     func(childComplexity int) int
 		User      func(childComplexity int, id string) int
@@ -102,11 +103,12 @@ type ComplexityRoot struct {
 
 type MutationResolver interface {
 	CreateTasklist(ctx context.Context, input model.CreateTasklistInput) (*model.Tasklist, error)
-	DeleteTasklist(ctx context.Context, id string) (string, error)
+	DeleteTasklist(ctx context.Context, listID string) (string, error)
 	AddMemberToList(ctx context.Context, listID string, userID string) (bool, error)
 	RemoveMemberFromList(ctx context.Context, listID string, userID string) (bool, error)
 	CreateUser(ctx context.Context) (*model.User, error)
 	DeleteUser(ctx context.Context, id string) (string, error)
+	DeleteMe(ctx context.Context) (string, error)
 	UpdateUser(ctx context.Context, id string, input model.UserInput) (bool, error)
 	CreateTask(ctx context.Context, input model.CreateTaskInput) (*model.Task, error)
 	UpdateTask(ctx context.Context, id string, input model.UpdateTaskInput) (bool, error)
@@ -118,7 +120,7 @@ type QueryResolver interface {
 	User(ctx context.Context, id string) (*model.User, error)
 	Users(ctx context.Context) ([]*model.User, error)
 	Me(ctx context.Context) (*model.User, error)
-	Tasklist(ctx context.Context, id string) (*model.Tasklist, error)
+	Tasklist(ctx context.Context, listID string) (*model.Tasklist, error)
 	Tasklists(ctx context.Context) ([]*model.Tasklist, error)
 }
 type TaskResolver interface {
@@ -194,6 +196,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Mutation.CreateUser(childComplexity), true
+	case "Mutation.deleteMe":
+		if e.ComplexityRoot.Mutation.DeleteMe == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Mutation.DeleteMe(childComplexity), true
 	case "Mutation.deleteTask":
 		if e.ComplexityRoot.Mutation.DeleteTask == nil {
 			break
@@ -215,7 +223,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Mutation.DeleteTasklist(childComplexity, args["id"].(string)), true
+		return e.ComplexityRoot.Mutation.DeleteTasklist(childComplexity, args["listID"].(string)), true
 	case "Mutation.deleteUser":
 		if e.ComplexityRoot.Mutation.DeleteUser == nil {
 			break
@@ -288,7 +296,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.Query.Tasklist(childComplexity, args["id"].(string)), true
+		return e.ComplexityRoot.Query.Tasklist(childComplexity, args["listID"].(string)), true
 	case "Query.tasklists":
 		if e.ComplexityRoot.Query.Tasklists == nil {
 			break
@@ -789,14 +797,14 @@ func (ec *executionContext) field_Mutation_deleteTask_args(ctx context.Context, 
 func (ec *executionContext) field_Mutation_deleteTasklist_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "listID",
 		func(ctx context.Context, v any) (string, error) {
 			return ec.unmarshalNID2string(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["id"] = arg0
+	args["listID"] = arg0
 	return args, nil
 }
 
@@ -911,14 +919,14 @@ func (ec *executionContext) field_Query_task_args(ctx context.Context, rawArgs m
 func (ec *executionContext) field_Query_tasklist_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "listID",
 		func(ctx context.Context, v any) (string, error) {
 			return ec.unmarshalNID2string(ctx, v)
 		})
 	if err != nil {
 		return nil, err
 	}
-	args["id"] = arg0
+	args["listID"] = arg0
 	return args, nil
 }
 
@@ -1012,11 +1020,11 @@ func (ec *executionContext) _Mutation_createTasklist(ctx context.Context, field 
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal *model.Tasklist
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1063,20 +1071,27 @@ func (ec *executionContext) _Mutation_deleteTasklist(ctx context.Context, field 
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Mutation().DeleteTasklist(ctx, fc.Args["id"].(string))
+			return ec.Resolvers.Mutation().DeleteTasklist(ctx, fc.Args["listID"].(string))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.IsOwner == nil {
 					var zeroVal string
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive isOwner is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.IsOwner(ctx, nil, directive0)
+			}
+			directive2 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Auth == nil {
+					var zeroVal string
+					return zeroVal, errors.New("directive auth is not implemented")
+				}
+				return ec.Directives.Auth(ctx, nil, directive1)
 			}
 
-			next = directive1
+			next = directive2
 			return next
 		},
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
@@ -1126,14 +1141,21 @@ func (ec *executionContext) _Mutation_addMemberToList(ctx context.Context, field
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.IsOwner == nil {
 					var zeroVal bool
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive isOwner is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.IsOwner(ctx, nil, directive0)
+			}
+			directive2 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Auth == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive auth is not implemented")
+				}
+				return ec.Directives.Auth(ctx, nil, directive1)
 			}
 
-			next = directive1
+			next = directive2
 			return next
 		},
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -1183,14 +1205,21 @@ func (ec *executionContext) _Mutation_removeMemberFromList(ctx context.Context, 
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.IsOwner == nil {
 					var zeroVal bool
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive isOwner is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.IsOwner(ctx, nil, directive0)
+			}
+			directive2 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Auth == nil {
+					var zeroVal bool
+					return zeroVal, errors.New("directive auth is not implemented")
+				}
+				return ec.Directives.Auth(ctx, nil, directive1)
 			}
 
-			next = directive1
+			next = directive2
 			return next
 		},
 		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
@@ -1239,11 +1268,11 @@ func (ec *executionContext) _Mutation_createUser(ctx context.Context, field grap
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal *model.User
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1285,11 +1314,11 @@ func (ec *executionContext) _Mutation_deleteUser(ctx context.Context, field grap
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal string
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1326,6 +1355,42 @@ func (ec *executionContext) fieldContext_Mutation_deleteUser(ctx context.Context
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_deleteMe(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Mutation_deleteMe(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.Mutation().DeleteMe(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Auth == nil {
+					var zeroVal string
+					return zeroVal, errors.New("directive auth is not implemented")
+				}
+				return ec.Directives.Auth(ctx, nil, directive0)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNID2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Mutation_deleteMe(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Mutation", field, true, true, errors.New("field of type ID does not have child fields"))
+}
+
 func (ec *executionContext) _Mutation_updateUser(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -1342,11 +1407,11 @@ func (ec *executionContext) _Mutation_updateUser(ctx context.Context, field grap
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal bool
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1399,11 +1464,11 @@ func (ec *executionContext) _Mutation_createTask(ctx context.Context, field grap
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal *model.Task
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1456,11 +1521,11 @@ func (ec *executionContext) _Mutation_updateTask(ctx context.Context, field grap
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal bool
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1513,11 +1578,11 @@ func (ec *executionContext) _Mutation_deleteTask(ctx context.Context, field grap
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal string
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1570,11 +1635,11 @@ func (ec *executionContext) _Query_task(ctx context.Context, field graphql.Colle
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal *model.Task
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1626,11 +1691,11 @@ func (ec *executionContext) _Query_tasks(ctx context.Context, field graphql.Coll
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal []*model.Task
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1672,11 +1737,11 @@ func (ec *executionContext) _Query_user(ctx context.Context, field graphql.Colle
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal *model.User
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1728,11 +1793,11 @@ func (ec *executionContext) _Query_users(ctx context.Context, field graphql.Coll
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal []*model.User
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -1773,21 +1838,21 @@ func (ec *executionContext) _Query_me(ctx context.Context, field graphql.Collect
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal *model.User
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
 			return next
 		},
 		func(ctx context.Context, selections ast.SelectionSet, v *model.User) graphql.Marshaler {
-			return ec.marshalOUser2ᚖtodoᚑsapᚑonboardingᚋinternalᚋgraphᚋmodelᚐUser(ctx, selections, v)
+			return ec.marshalNUser2ᚖtodoᚑsapᚑonboardingᚋinternalᚋgraphᚋmodelᚐUser(ctx, selections, v)
 		},
 		true,
-		false,
+		true,
 	)
 }
 func (ec *executionContext) fieldContext_Query_me(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
@@ -1813,20 +1878,27 @@ func (ec *executionContext) _Query_tasklist(ctx context.Context, field graphql.C
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.Query().Tasklist(ctx, fc.Args["id"].(string))
+			return ec.Resolvers.Query().Tasklist(ctx, fc.Args["listID"].(string))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.IsMember == nil {
 					var zeroVal *model.Tasklist
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive isMember is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.IsMember(ctx, nil, directive0)
+			}
+			directive2 := func(ctx context.Context) (any, error) {
+				if ec.Directives.Auth == nil {
+					var zeroVal *model.Tasklist
+					return zeroVal, errors.New("directive auth is not implemented")
+				}
+				return ec.Directives.Auth(ctx, nil, directive1)
 			}
 
-			next = directive1
+			next = directive2
 			return next
 		},
 		func(ctx context.Context, selections ast.SelectionSet, v *model.Tasklist) graphql.Marshaler {
@@ -1875,11 +1947,11 @@ func (ec *executionContext) _Query_tasklists(ctx context.Context, field graphql.
 			directive0 := next
 
 			directive1 := func(ctx context.Context) (any, error) {
-				if ec.Directives.IsGithubUser == nil {
+				if ec.Directives.Auth == nil {
 					var zeroVal []*model.Tasklist
-					return zeroVal, errors.New("directive isGithubUser is not implemented")
+					return zeroVal, errors.New("directive auth is not implemented")
 				}
-				return ec.Directives.IsGithubUser(ctx, nil, directive0)
+				return ec.Directives.Auth(ctx, nil, directive0)
 			}
 
 			next = directive1
@@ -2086,14 +2158,14 @@ func (ec *executionContext) _Task_listID(ctx context.Context, field graphql.Coll
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
+			return ec.marshalNID2string(ctx, selections, v)
 		},
 		true,
 		true,
 	)
 }
 func (ec *executionContext) fieldContext_Task_listID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Task", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("Task", field, false, false, errors.New("field of type ID does not have child fields"))
 }
 
 func (ec *executionContext) _Task_tasklist(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
@@ -2141,14 +2213,14 @@ func (ec *executionContext) _Task_creatorId(ctx context.Context, field graphql.C
 		},
 		nil,
 		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
-			return ec.marshalNString2string(ctx, selections, v)
+			return ec.marshalNID2string(ctx, selections, v)
 		},
 		true,
 		true,
 	)
 }
 func (ec *executionContext) fieldContext_Task_creatorId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	return graphql.NewScalarFieldContext("Task", field, false, false, errors.New("field of type String does not have child fields"))
+	return graphql.NewScalarFieldContext("Task", field, false, false, errors.New("field of type ID does not have child fields"))
 }
 
 func (ec *executionContext) _Task_creator(ctx context.Context, field graphql.CollectedField, obj *model.Task) (ret graphql.Marshaler) {
@@ -3815,6 +3887,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "deleteMe":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_deleteMe(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "updateUser":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_updateUser(ctx, field)
@@ -3983,7 +4062,7 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_me(ctx, field)
-				if res == graphql.RequiredNull {
+				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
 				return res
