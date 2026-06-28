@@ -24,7 +24,7 @@ func (r *mutationResolver) CreateTasklist(ctx context.Context, input graphModel.
 	if input.Description != nil {
 		description = *input.Description
 	}
-	user := ctx.Value(middleware.GitHubUserKey).(*auth.GitHubUser)
+	user := ctx.Value(directives.UserContextKey).(*models.User)
 
 	res, err := r.tasklistService.CreateList(ctx, input.Title, description, user.Email)
 	if err != nil {
@@ -197,15 +197,14 @@ func (r *queryResolver) Users(ctx context.Context) ([]*graphModel.User, error) {
 
 // Me is the resolver for the me field. It returns info for the currently logged-in user based on the email in their token.
 func (r *queryResolver) Me(ctx context.Context) (*graphModel.User, error) {
-	githubUser, ok := ctx.Value(middleware.GitHubUserKey).(*auth.GitHubUser)
+	currentUser, ok := ctx.Value(directives.UserContextKey).(*models.User)
 	if !ok {
 		return nil, errors.New("could not retrieve Github user info from request")
 	}
-	user, err := r.userService.GetUserByEmail(ctx, githubUser.Email)
-	if err != nil {
-		return nil, fmt.Errorf("failed to fetch info for me: %w", err)
+	if currentUser == nil {
+		return nil, errors.New("failed to fetch info for me")
 	}
-	return new(models.UserToGraphql(user)), nil
+	return new(models.UserToGraphql(currentUser)), nil
 }
 
 // Tasklist is the resolver for the tasklist field.
@@ -219,11 +218,13 @@ func (r *queryResolver) Tasklist(ctx context.Context, listID string) (*graphMode
 
 // Tasklists is the resolver for the tasklists field.
 func (r *queryResolver) Tasklists(ctx context.Context) ([]*graphModel.Tasklist, error) {
-	lists, err := r.tasklistService.GetLists(ctx)
+	me := ctx.Value(directives.UserContextKey).(*models.User)
+	lists, err := r.tasklistMembersService.GetListsGroupedByMemberId(ctx, []string{me.ID})
+
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tasklists: %w", err)
 	}
-	return lo.Map(lists, func(list *models.TaskList, _ int) *graphModel.Tasklist {
+	return lo.Map(lists[me.ID], func(list *models.TaskList, _ int) *graphModel.Tasklist {
 		return new(models.TaskListToGraphql(list))
 	}), nil
 }

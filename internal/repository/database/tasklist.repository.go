@@ -25,7 +25,7 @@ func (r *TaskListRepo) Create(ctx context.Context, listDto models.TaskListDto) (
 		RETURNING id, owner_id;`
 
 	var newListID, ownerId string
-	err := r.pool.QueryRow(ctx, query, listDto.OwnerEmail, listDto.Title, listDto.Description).Scan(&newListID, &ownerId)
+	err := r.pool.QueryRow(ctx, query, listDto.OwnerID, listDto.Title, listDto.Description).Scan(&newListID, &ownerId)
 	if err != nil {
 		return nil, fmt.Errorf("failed to insert task list: %w", err)
 	}

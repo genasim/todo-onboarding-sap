@@ -69,10 +69,9 @@ func main() {
 	graphConfig := graph.Config{
 		Resolvers: resolver,
 		Directives: graph.DirectiveRoot{
-			IsGithubUser: directives.IsGithubUserDirective,
-			IsOwner:      directives.IsOwnerDirective(listService),
-			Me:           directives.MeDirective(userService),
-			IsMember:     directives.IsMemberDirective(tasklistMembersService),
+			Auth:     directives.AuthDirective(userService),
+			IsOwner:  directives.IsOwnerDirective(listService),
+			IsMember: directives.IsMemberDirective(tasklistMembersService),
 		}}
 	srv := handler.New(graph.NewExecutableSchema(graphConfig))
 

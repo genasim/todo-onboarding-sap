@@ -1,5 +1,4 @@
-directive @isGithubUser on FIELD_DEFINITION
-directive @me on FIELD_DEFINITION
+directive @auth on FIELD_DEFINITION
 directive @isOwner on FIELD_DEFINITION
 directive @isMember on FIELD_DEFINITION
 
@@ -58,29 +57,29 @@ input CreateTasklistInput {
 }
 
 type Query {
-    task(id: ID!): Task @isGithubUser
-    tasks: [Task!]! @isGithubUser
+    task(id: ID!): Task @auth
+    tasks: [Task!]! @auth
 
-    user(id: ID!): User @isGithubUser
-    users: [User!]! @isGithubUser
-    me: User @isGithubUser
+    user(id: ID!): User @auth
+    users: [User!]! @auth
+    me: User! @auth
 
-    tasklist(listID: ID!): Tasklist @isMember @me @isGithubUser
-    tasklists: [Tasklist!]! @me @isGithubUser
+    tasklist(listID: ID!): Tasklist @isMember @auth
+    tasklists: [Tasklist!]! @auth
 }
 
 type Mutation {
-    createTasklist(input: CreateTasklistInput!): Tasklist! @isGithubUser
-    deleteTasklist(listID: ID!): ID! @isOwner @isGithubUser
-    addMemberToList(listID: ID!, userId: ID!): Boolean! @isOwner @isGithubUser
-    removeMemberFromList(listID: ID!, userId: ID!): Boolean! @isOwner @isGithubUser
+    createTasklist(input: CreateTasklistInput!): Tasklist! @auth
+    deleteTasklist(listID: ID!): ID! @isOwner @auth
+    addMemberToList(listID: ID!, userId: ID!): Boolean! @isOwner @auth
+    removeMemberFromList(listID: ID!, userId: ID!): Boolean! @isOwner @auth
 
-    createUser: User! @isGithubUser
-    deleteUser(id: ID!): ID! @isGithubUser
-    deleteMe: ID! @me @isGithubUser
-    updateUser(id: ID!, input: UserInput!): Boolean! @isGithubUser
+    createUser: User! @auth
+    deleteUser(id: ID!): ID! @auth
+    deleteMe: ID! @auth
+    updateUser(id: ID!, input: UserInput!): Boolean! @auth
 
-    createTask(input: CreateTaskInput!): Task! @me @isGithubUser
-    updateTask(id: ID!, input: UpdateTaskInput!): Boolean! @me @isGithubUser
-    deleteTask(id: ID!): ID! @me @isGithubUser
+    createTask(input: CreateTaskInput!): Task! @auth
+    updateTask(id: ID!, input: UpdateTaskInput!): Boolean! @auth
+    deleteTask(id: ID!): ID! @auth
 }

@@ -30,7 +30,7 @@ func (repo *TaskRepository) Create(ctx context.Context, dto models.TaskDto) (*mo
 
 	var task models.Task
 	err := repo.pool.QueryRow(ctx, query,
-		dto.ListID, dto.CreatorEmail, dto.Title, dto.Description, dto.IsCompleted).Scan(
+		dto.ListID, dto.CreatorID, dto.Title, dto.Description, dto.IsCompleted).Scan(
 		&task.ID, &task.CreatorID, &task.ListID, &task.Title, &task.Description, &task.IsCompleted,
 	)
 	if err != nil {

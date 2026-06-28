@@ -7,7 +7,7 @@ import (
 type TaskListDto struct {
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
-	OwnerEmail  string   `json:"owner_email"`
+	OwnerID     string   `json:"owner_id"`
 	MemberIDs   []string `json:"member_ids"`
 }
 
@@ -24,15 +24,15 @@ func (t TaskList) GetID() string {
 	return t.ID
 }
 
-func NewTaskListDto(title, description, ownerEmail string) *TaskListDto {
-	if title == "" || ownerEmail == "" {
+func NewTaskListDto(title, description, ownerID string) *TaskListDto {
+	if title == "" || ownerID == "" {
 		return nil
 	}
 
 	return &TaskListDto{
 		Title:       title,
 		Description: description,
-		OwnerEmail:  ownerEmail,
+		OwnerID:     ownerID,
 		MemberIDs:   []string{},
 	}
 }
