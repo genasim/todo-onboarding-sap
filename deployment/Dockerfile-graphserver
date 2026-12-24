@@ -1,4 +1,4 @@
-FROM golang:1.26 AS builder
+FROM golang:1.27 AS dev
 
 ARG USER
 
@@ -10,8 +10,8 @@ COPY .. .
 
 RUN CGO_ENABLED=0 GOOS=linux go build -o /go/bin/main "./cmd/graph/main.go"
 
-FROM scratch
-LABEL authors="I777370"
+FROM scratch AS prod
+LABEL authors="Genadi Kolev"
 
 ARG USER
 
