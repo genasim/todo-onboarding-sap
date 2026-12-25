@@ -9,6 +9,7 @@ import (
 	"todo-sap-onboarding/internal/config/db"
 	"todo-sap-onboarding/internal/graph"
 	"todo-sap-onboarding/internal/graph/directives"
+	"todo-sap-onboarding/internal/handlers"
 	"todo-sap-onboarding/internal/middleware"
 	"todo-sap-onboarding/internal/repository/database"
 	"todo-sap-onboarding/internal/services"
@@ -87,6 +88,7 @@ func main() {
 
 	http.Handle("/", playground.Handler("GraphQL playground", "/graph"))
 	http.Handle("/graph", middleware.With(srv, cors.Handler, middleware.HttpContext, middleware.Dataloaders(taskService, listService, userService, tasklistMembersService)))
+	http.HandleFunc("/health", handlers.Health)
 
 	errChan := make(chan error)
 	ready := make(chan struct{})
