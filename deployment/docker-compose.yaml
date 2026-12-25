@@ -5,8 +5,6 @@ services:
       context: ..
       dockerfile: deployment/Dockerfile-httpserver
       target: dev
-      args:
-        - USER=todo-server-http
     image: todo-server-http
     ports:
       - "${TODO_SERVER_HTTP_PORT:-3333}:${TODO_SERVER_HTTP_PORT:-3333}"
@@ -36,8 +34,6 @@ services:
       context: ..
       dockerfile: deployment/Dockerfile-graphserver
       target: dev
-      args:
-        - USER=todo-server-graphql
     image: todo-server-graphql
     ports:
       - "${TODO_SERVER_GRAPHQL_PORT:-3333}:${TODO_SERVER_GRAPHQL_PORT:-3333}"
