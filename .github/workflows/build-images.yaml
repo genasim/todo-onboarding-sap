@@ -25,7 +25,7 @@ jobs:
         run: |
           git add -N .
           git diff --exit-code --stat || {
-            echo "::error::Generated code is out of date. Run 'go tool gqlgen generate && go tool mockery' and commit the result."
+            echo "ERROR: Generated code is out of date. Run 'go tool gqlgen generate && go tool mockery' and commit the result."
             exit 1
           }
 
