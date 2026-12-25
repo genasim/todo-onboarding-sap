@@ -1,6 +1,6 @@
 FROM golang:1.27 AS dev
 
-ARG USER
+ARG USER=todo-http-onboarding
 
 RUN useradd -u 10001 $USER
 
@@ -13,7 +13,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o /go/bin/main "./cmd/server/main.go"
 FROM scratch AS prod
 LABEL authors="Genadi Kolev"
 
-ARG USER
+ARG USER=todo-http-onboarding
 
 COPY --from=dev /etc/passwd /etc/passwd
 COPY --from=dev /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt

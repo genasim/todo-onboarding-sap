@@ -81,6 +81,7 @@ func main() {
 		AllowCredentials: true,
 	})
 
+	mux.HandleFunc("/health", handlers.Health)
 	httpRouter := middleware.With(mux, c.Handler, middleware.Logger, middleware.GithubAuth)
 
 	errChan := make(chan error)
