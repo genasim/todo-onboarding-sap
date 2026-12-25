@@ -1,13 +1,25 @@
 name: Build and lint To-do app
 on:
   push:
-    branches: ["main"]
+    branches-ignore: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  unit-tests:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Run Unit tests
+        run: go test ./...
+
   gen-tools:
     name: Check autogen files
     runs-on: ubuntu-latest
@@ -69,6 +81,7 @@ jobs:
       - linter
       - formatter
       - gen-tools
+      - unit-tests
     steps:
       - uses: actions/checkout@v7
       - name: Set up Docker Buildx
@@ -92,6 +105,7 @@ jobs:
       - linter
       - formatter
       - gen-tools
+      - unit-tests
     steps:
       - uses: actions/checkout@v7
       - name: Set up Docker Buildx
