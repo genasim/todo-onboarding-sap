@@ -1,0 +1,84 @@
+name: Build and lint To-do app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-http:
+    name: Build REST server
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute image tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/http-server
+          tags: |
+            type=ref,event=pr
+            type=sha
+      - name: Build and push httpserver image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deployment/Dockerfile-httpserver
+          target: prod
+          build-args: USER=todo
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=httpserver
+          cache-to: type=gha,mode=max,scope=httpserver
+
+  build-graphql:
+    name: Deploy GraphQL server
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Compute image tags and labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}/graph-server
+          tags: |
+            type=ref,event=pr
+            type=sha
+      - name: Build and push graphserver image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deployment/Dockerfile-graphserver
+          target: prod
+          build-args: |
+            USER=todo-server
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=graphserver
+          cache-to: type=gha,mode=max,scope=graphserver
