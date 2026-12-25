@@ -30,7 +30,7 @@ type MockTasklistMembersService struct {
 	mock.Mock
 }
 
-func (m *MockTasklistMembersService) IsUserMemberOfList(ctx context.context.Context, listID, userID string)  (bool, error) {
+func (m *MockTasklistMembersService) IsUserMemberOfList(ctx context.Context, listID, userID string) (bool, error) {
 	//TODO implement me
 	panic("implement me")
 }

@@ -15,9 +15,9 @@ LABEL authors="Genadi Kolev"
 
 ARG USER
 
-COPY --from=builder /etc/passwd /etc/passwd
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --from=builder /go/bin/main /main
+COPY --from=dev /etc/passwd /etc/passwd
+COPY --from=dev /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=dev /go/bin/main /main
 
 USER $USER
 
