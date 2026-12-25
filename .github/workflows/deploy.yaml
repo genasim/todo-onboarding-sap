@@ -1,88 +1,16 @@
-name: Build and lint To-do app
+name: Publish app images to GHCR and deploy to Dokploy
 on:
-  pull_request:
+  push:
     branches: [main]
-    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  unit-tests:
-    name: Unit tests
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-      - name: Run Unit tests
-        run: go test ./...
-
-  gen-tools:
-    name: Check autogen files
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-      - name: Run generators
-        run: |
-          go tool gqlgen generate
-          go tool mockery
-      - name: Verify no changes were made and autogen files are up to date
-        run: |
-          git add -N .
-          git diff --exit-code --stat || {
-            echo "ERROR: Generated code is out of date. Run 'go tool gqlgen generate && go tool mockery' and commit the result."
-            exit 1
-          }
-
-  formatter:
-    name: Formatter
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-      - name: Verify code has been formated
-        run: |
-          FILES=$(gofmt -l .)
-          if [ -n "$FILES" ]; then
-            echo "ERROR: The following files need to be formatted:"
-            echo "$FILES"
-            exit 1
-          fi
-          echo "All files have been formatted!"
-
-  linter:
-    name: Linter
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Setup Go
-        uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-      - name: golangci-lint
-        uses: golangci/golangci-lint-action@v9
-        with:
-          version: v2.16
-
   build-http:
-    name: Build REST server
+    name: Publish REST server image
     runs-on: ubuntu-latest
-    needs:
-      - linter
-      - formatter
-      - gen-tools
-      - unit-tests
     permissions:
       contents: read
       packages: write
@@ -118,13 +46,8 @@ jobs:
           cache-to: type=gha,mode=max,scope=httpserver
 
   build-graphql:
-    name: Build GraphQL server
+    name: Publish GraphQL server image
     runs-on: ubuntu-latest
-    needs:
-      - linter
-      - formatter
-      - gen-tools
-      - unit-tests
     permissions:
       contents: read
       packages: write
