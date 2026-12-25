@@ -30,7 +30,7 @@ type MockTaskListService struct {
 	mock.Mock
 }
 
-func (m *MockTaskListService) IsUserOwner(ctx context.context.Context, listID, userEmail string)  (bool, error) {
+func (m *MockTaskListService) IsUserOwner(ctx context.Context, listID, userEmail string) (bool, error) {
 	//TODO implement me
 	panic("implement me")
 }
