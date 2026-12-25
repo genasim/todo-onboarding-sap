@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   gen-tools:
-    name: Check-generated-files
+    name: Check autogen files
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -21,7 +21,7 @@ jobs:
         run: |
           go tool gqlgen generate
           go tool mockery
-      - name: Verify no changes were made
+      - name: Verify no changes were made and autogen files are up to date
         run: |
           git add -N .
           git diff --exit-code --stat || {
@@ -38,8 +38,15 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - name: Verify code has formated
-        run: gofmt -l .
+      - name: Verify code has been formated
+        run: |
+          FILES=$(gofmt -l .)
+          if [ -n "$FILES" ]; then
+            echo "ERROR: The following files need to be formatted:"
+            echo "$FILES"
+            exit 1
+          fi
+          echo "All files have been formatted!"
 
   linter:
     name: Linter
