@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"net/http"
 	"strconv"
@@ -88,7 +87,7 @@ func main() {
 	ready := make(chan struct{})
 
 	go func() {
-		fmt.Print("Server is starting ... ")
+		log.Print("Server is starting ... ")
 		close(ready)
 		errChan <- http.ListenAndServe(
 			"0.0.0.0:"+strconv.Itoa(envConfig.Port), httpRouter,
@@ -96,11 +95,11 @@ func main() {
 	}()
 
 	<-ready
-	fmt.Println("done!")
-	fmt.Printf(`|===========================================|
-|   Http server is listening on port %d
-|===========================================|
-`, envConfig.Port)
+	log.Println("done!")
+	log.Printf(`
+|====================================================|
+|   To-do REST server is listening on port %-5d     |
+|====================================================|`, envConfig.Port)
 	if err := <-errChan; err != nil {
 		log.Fatal(err)
 	}

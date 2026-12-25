@@ -85,10 +85,29 @@ func main() {
 		AllowCredentials: true,
 	})
 
-	http.Handle("/", playground.Handler("GraphQL playground", "/query"))
+	http.Handle("/", playground.Handler("GraphQL playground", "/graph"))
 	http.Handle("/graph", middleware.With(srv, cors.Handler, middleware.HttpContext, middleware.Dataloaders(taskService, listService, userService, tasklistMembersService)))
 
-	log.Printf("GraphQL server listening on http://localhost:%d/graph\n", envConfig.Port)
-	log.Printf("Connect to http://localhost:%d/ for GraphiQL playground", envConfig.Port)
-	log.Fatal(http.ListenAndServe("0.0.0.0:"+strconv.Itoa(envConfig.Port), nil))
+	errChan := make(chan error)
+	ready := make(chan struct{})
+
+	go func() {
+		log.Print("Server is starting ... ")
+		close(ready)
+		errChan <- http.ListenAndServe("0.0.0.0:"+strconv.Itoa(envConfig.Port), nil)
+	}()
+
+	<-ready
+	log.Println("done!")
+	log.Printf(`
+|====================================================|
+|   To-do GraphQL server is listening on port %-5d  |
+|====================================================|
+GraphQL endpoint:    http://localhost:%d/graph
+GraphQL playground:  http://localhost:%d
+`, envConfig.Port, envConfig.Port, envConfig.Port)
+
+	if err := <-errChan; err != nil {
+		log.Fatal(err)
+	}
 }
