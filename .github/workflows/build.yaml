@@ -93,7 +93,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: Build REST server
-        run: go build ./cmd/http/main.go
+        run: go build ./cmd/server/main.go
 
   build-graphql:
     name: Build GraphQL server

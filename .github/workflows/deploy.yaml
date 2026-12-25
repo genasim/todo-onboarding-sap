@@ -1,4 +1,4 @@
-name: Build and lint To-do app
+name: Publish app images to GHCR and deploy to Dokploy
 on:
   push:
     branches: [main]
@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build-http:
-    name: Build REST server
+    name: Publish REST server image
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -46,7 +46,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=httpserver
 
   build-graphql:
-    name: Deploy GraphQL server
+    name: Publish GraphQL server image
     runs-on: ubuntu-latest
     permissions:
       contents: read
