@@ -27,12 +27,13 @@ func TestTaskListHandler_CreateList(t *testing.T) {
 		mockListService := mocks.NewMockTaskListService(t)
 		mockTaskService := mocks.NewMockTaskService(t)
 		mockTasklistMembersService := mocks.NewMockTasklistMembersService(t)
-		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService)
+		mockUsersService := mocks.NewMockUserService(t)
+		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService, mockUsersService)
 
 		expectedList := &models.TaskList{ID: "list-1", Title: title, Description: desc, OwnerID: ownerId}
 		mockListService.EXPECT().CreateList(mock.Anything, title, desc, ownerId).Return(expectedList, nil).Once()
 
-		reqBody, _ := json.Marshal(handlers.CreateListRequest{Title: title, Description: desc, OwnerID: ownerId})
+		reqBody, _ := json.Marshal(handlers.CreateListRequest{Title: title, Description: desc})
 		req := httptest.NewRequest(http.MethodPost, "/api/tasklists/", bytes.NewBuffer(reqBody))
 		rr := httptest.NewRecorder()
 
@@ -56,7 +57,8 @@ func TestTaskListHandler_GetList(t *testing.T) {
 		mockListService := mocks.NewMockTaskListService(t)
 		mockTaskService := mocks.NewMockTaskService(t)
 		mockTasklistMembersService := mocks.NewMockTasklistMembersService(t)
-		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService)
+		mockUsersService := mocks.NewMockUserService(t)
+		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService, mockUsersService)
 
 		expectedList := &models.TaskList{ID: listId}
 		expectedTasks := []*models.Task{{ID: "task-1", ListID: listId}}
@@ -87,7 +89,8 @@ func TestTaskListHandler_GetAllLists(t *testing.T) {
 		mockListService := mocks.NewMockTaskListService(t)
 		mockTaskService := mocks.NewMockTaskService(t)
 		mockTasklistMembersService := mocks.NewMockTasklistMembersService(t)
-		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService)
+		mockUsersService := mocks.NewMockUserService(t)
+		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService, mockUsersService)
 
 		expectedLists := []*models.TaskList{{ID: "list-1"}, {ID: "list-2"}}
 		mockListService.EXPECT().GetLists(mock.Anything).Return(expectedLists, nil).Once()
@@ -115,7 +118,8 @@ func TestTaskListHandler_DeleteTaskList(t *testing.T) {
 		mockListService := mocks.NewMockTaskListService(t)
 		mockTaskService := mocks.NewMockTaskService(t)
 		mockTasklistMembersService := mocks.NewMockTasklistMembersService(t)
-		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService)
+		mockUsersService := mocks.NewMockUserService(t)
+		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService, mockUsersService)
 
 		mockListService.EXPECT().DeleteList(mock.Anything, listId).Return(listId, nil).Once()
 
@@ -138,7 +142,8 @@ func TestTaskListHandler_GetTasksForList(t *testing.T) {
 		mockListService := mocks.NewMockTaskListService(t)
 		mockTaskService := mocks.NewMockTaskService(t)
 		mockTasklistMembersService := mocks.NewMockTasklistMembersService(t)
-		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService)
+		mockUsersService := mocks.NewMockUserService(t)
+		listHandler := handlers.NewTaskListHandler(mockListService, mockTaskService, mockTasklistMembersService, mockUsersService)
 
 		expectedTasks := []*models.Task{{ID: "task-1", ListID: listId}}
 		mockTaskService.EXPECT().GetTasksForList(mock.Anything, listId).Return(expectedTasks, nil).Once()

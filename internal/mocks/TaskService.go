@@ -17,10 +17,19 @@ func NewMockTaskService(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockTaskService {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockTaskService{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -388,6 +397,74 @@ func (_c *MockTaskService_GetTasksBulkedByIDs_Call) RunAndReturn(run func(ctx co
 	return _c
 }
 
+// GetTasksByUser provides a mock function for the type MockTaskService
+func (_mock *MockTaskService) GetTasksByUser(ctx context.Context, userId string) ([]*models.Task, error) {
+	ret := _mock.Called(ctx, userId)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetTasksByUser")
+	}
+
+	var r0 []*models.Task
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]*models.Task, error)); ok {
+		return returnFunc(ctx, userId)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []*models.Task); ok {
+		r0 = returnFunc(ctx, userId)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*models.Task)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, userId)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockTaskService_GetTasksByUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetTasksByUser'
+type MockTaskService_GetTasksByUser_Call struct {
+	*mock.Call
+}
+
+// GetTasksByUser is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userId string
+func (_e *MockTaskService_Expecter) GetTasksByUser(ctx any, userId any) *MockTaskService_GetTasksByUser_Call {
+	return &MockTaskService_GetTasksByUser_Call{Call: _e.mock.On("GetTasksByUser", ctx, userId)}
+}
+
+func (_c *MockTaskService_GetTasksByUser_Call) Run(run func(ctx context.Context, userId string)) *MockTaskService_GetTasksByUser_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockTaskService_GetTasksByUser_Call) Return(tasks []*models.Task, err error) *MockTaskService_GetTasksByUser_Call {
+	_c.Call.Return(tasks, err)
+	return _c
+}
+
+func (_c *MockTaskService_GetTasksByUser_Call) RunAndReturn(run func(ctx context.Context, userId string) ([]*models.Task, error)) *MockTaskService_GetTasksByUser_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetTasksForList provides a mock function for the type MockTaskService
 func (_mock *MockTaskService) GetTasksForList(ctx context.Context, listId string) ([]*models.Task, error) {
 	ret := _mock.Called(ctx, listId)
@@ -452,74 +529,6 @@ func (_c *MockTaskService_GetTasksForList_Call) Return(tasks []*models.Task, err
 }
 
 func (_c *MockTaskService_GetTasksForList_Call) RunAndReturn(run func(ctx context.Context, listId string) ([]*models.Task, error)) *MockTaskService_GetTasksForList_Call {
-	_c.Call.Return(run)
-	return _c
-}
-
-// GetTasksForUser provides a mock function for the type MockTaskService
-func (_mock *MockTaskService) GetTasksByUser(ctx context.Context, userId string) ([]*models.Task, error) {
-	ret := _mock.Called(ctx, userId)
-
-	if len(ret) == 0 {
-		panic("no return value specified for GetTasksForUser")
-	}
-
-	var r0 []*models.Task
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) ([]*models.Task, error)); ok {
-		return returnFunc(ctx, userId)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) []*models.Task); ok {
-		r0 = returnFunc(ctx, userId)
-	} else {
-		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]*models.Task)
-		}
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, userId)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
-// MockTaskService_GetTasksForUser_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetTasksForUser'
-type MockTaskService_GetTasksForUser_Call struct {
-	*mock.Call
-}
-
-// GetTasksForUser is a helper method to define mock.On call
-//   - ctx context.Context
-//   - userId string
-func (_e *MockTaskService_Expecter) GetTasksForUser(ctx any, userId any) *MockTaskService_GetTasksForUser_Call {
-	return &MockTaskService_GetTasksForUser_Call{Call: _e.mock.On("GetTasksForUser", ctx, userId)}
-}
-
-func (_c *MockTaskService_GetTasksForUser_Call) Run(run func(ctx context.Context, userId string)) *MockTaskService_GetTasksForUser_Call {
-	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 context.Context
-		if args[0] != nil {
-			arg0 = args[0].(context.Context)
-		}
-		var arg1 string
-		if args[1] != nil {
-			arg1 = args[1].(string)
-		}
-		run(
-			arg0,
-			arg1,
-		)
-	})
-	return _c
-}
-
-func (_c *MockTaskService_GetTasksForUser_Call) Return(tasks []*models.Task, err error) *MockTaskService_GetTasksForUser_Call {
-	_c.Call.Return(tasks, err)
-	return _c
-}
-
-func (_c *MockTaskService_GetTasksForUser_Call) RunAndReturn(run func(ctx context.Context, userId string) ([]*models.Task, error)) *MockTaskService_GetTasksForUser_Call {
 	_c.Call.Return(run)
 	return _c
 }

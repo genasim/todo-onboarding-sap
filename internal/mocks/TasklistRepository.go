@@ -17,10 +17,19 @@ func NewMockTasklistRepository(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockTasklistRepository {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockTasklistRepository{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -434,6 +443,78 @@ func (_c *MockTasklistRepository_FetchByOwner_Call) Return(taskLists []*models.T
 }
 
 func (_c *MockTasklistRepository_FetchByOwner_Call) RunAndReturn(run func(ctx context.Context, ownerID string) ([]*models.TaskList, error)) *MockTasklistRepository_FetchByOwner_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// IsUserOwnerOfListByEmail provides a mock function for the type MockTasklistRepository
+func (_mock *MockTasklistRepository) IsUserOwnerOfListByEmail(ctx context.Context, listID string, userEmail string) (bool, error) {
+	ret := _mock.Called(ctx, listID, userEmail)
+
+	if len(ret) == 0 {
+		panic("no return value specified for IsUserOwnerOfListByEmail")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (bool, error)); ok {
+		return returnFunc(ctx, listID, userEmail)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) bool); ok {
+		r0 = returnFunc(ctx, listID, userEmail)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, listID, userEmail)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockTasklistRepository_IsUserOwnerOfListByEmail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IsUserOwnerOfListByEmail'
+type MockTasklistRepository_IsUserOwnerOfListByEmail_Call struct {
+	*mock.Call
+}
+
+// IsUserOwnerOfListByEmail is a helper method to define mock.On call
+//   - ctx context.Context
+//   - listID string
+//   - userEmail string
+func (_e *MockTasklistRepository_Expecter) IsUserOwnerOfListByEmail(ctx any, listID any, userEmail any) *MockTasklistRepository_IsUserOwnerOfListByEmail_Call {
+	return &MockTasklistRepository_IsUserOwnerOfListByEmail_Call{Call: _e.mock.On("IsUserOwnerOfListByEmail", ctx, listID, userEmail)}
+}
+
+func (_c *MockTasklistRepository_IsUserOwnerOfListByEmail_Call) Run(run func(ctx context.Context, listID string, userEmail string)) *MockTasklistRepository_IsUserOwnerOfListByEmail_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockTasklistRepository_IsUserOwnerOfListByEmail_Call) Return(b bool, err error) *MockTasklistRepository_IsUserOwnerOfListByEmail_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockTasklistRepository_IsUserOwnerOfListByEmail_Call) RunAndReturn(run func(ctx context.Context, listID string, userEmail string) (bool, error)) *MockTasklistRepository_IsUserOwnerOfListByEmail_Call {
 	_c.Call.Return(run)
 	return _c
 }

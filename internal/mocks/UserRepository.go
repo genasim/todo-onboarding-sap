@@ -17,10 +17,19 @@ func NewMockUserRepository(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockUserRepository {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockUserRepository{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -366,6 +375,74 @@ func (_c *MockUserRepository_FetchByIDsBulk_Call) Return(users []*models.User, e
 }
 
 func (_c *MockUserRepository_FetchByIDsBulk_Call) RunAndReturn(run func(ctx context.Context, ids []string) ([]*models.User, error)) *MockUserRepository_FetchByIDsBulk_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// FetchUserByEmail provides a mock function for the type MockUserRepository
+func (_mock *MockUserRepository) FetchUserByEmail(ctx context.Context, email string) (*models.User, error) {
+	ret := _mock.Called(ctx, email)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FetchUserByEmail")
+	}
+
+	var r0 *models.User
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*models.User, error)); ok {
+		return returnFunc(ctx, email)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *models.User); ok {
+		r0 = returnFunc(ctx, email)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*models.User)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, email)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockUserRepository_FetchUserByEmail_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FetchUserByEmail'
+type MockUserRepository_FetchUserByEmail_Call struct {
+	*mock.Call
+}
+
+// FetchUserByEmail is a helper method to define mock.On call
+//   - ctx context.Context
+//   - email string
+func (_e *MockUserRepository_Expecter) FetchUserByEmail(ctx any, email any) *MockUserRepository_FetchUserByEmail_Call {
+	return &MockUserRepository_FetchUserByEmail_Call{Call: _e.mock.On("FetchUserByEmail", ctx, email)}
+}
+
+func (_c *MockUserRepository_FetchUserByEmail_Call) Run(run func(ctx context.Context, email string)) *MockUserRepository_FetchUserByEmail_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockUserRepository_FetchUserByEmail_Call) Return(user *models.User, err error) *MockUserRepository_FetchUserByEmail_Call {
+	_c.Call.Return(user, err)
+	return _c
+}
+
+func (_c *MockUserRepository_FetchUserByEmail_Call) RunAndReturn(run func(ctx context.Context, email string) (*models.User, error)) *MockUserRepository_FetchUserByEmail_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -55,8 +55,7 @@ func (r *TaskListRepo) FetchByID(ctx context.Context, id string) (*models.TaskLi
 }
 
 func (r *TaskListRepo) FetchByIDsBulk(ctx context.Context, ids []string) ([]*models.TaskList, error) {
-	const query = 
-	"SELECT id, title, description, owner_id FROM task_lists WHERE id = ANY($1);"
+	const query = "SELECT id, title, description, owner_id FROM task_lists WHERE id = ANY($1);"
 	return r.fetchAll(ctx, query, ids)
 }
 

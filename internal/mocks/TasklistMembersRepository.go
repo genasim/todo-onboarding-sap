@@ -17,10 +17,19 @@ func NewMockTasklistMembersRepository(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockTasklistMembersRepository {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockTasklistMembersRepository{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -233,6 +242,78 @@ func (_c *MockTasklistMembersRepository_GetMembersGroupedByListId_Call) Return(s
 }
 
 func (_c *MockTasklistMembersRepository_GetMembersGroupedByListId_Call) RunAndReturn(run func(ctx context.Context, listIDs []string) (map[string][]*models.User, error)) *MockTasklistMembersRepository_GetMembersGroupedByListId_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// IsUserMemberOfTaskList provides a mock function for the type MockTasklistMembersRepository
+func (_mock *MockTasklistMembersRepository) IsUserMemberOfTaskList(ctx context.Context, listID string, userID string) (bool, error) {
+	ret := _mock.Called(ctx, listID, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for IsUserMemberOfTaskList")
+	}
+
+	var r0 bool
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) (bool, error)); ok {
+		return returnFunc(ctx, listID, userID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string, string) bool); ok {
+		r0 = returnFunc(ctx, listID, userID)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = returnFunc(ctx, listID, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockTasklistMembersRepository_IsUserMemberOfTaskList_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IsUserMemberOfTaskList'
+type MockTasklistMembersRepository_IsUserMemberOfTaskList_Call struct {
+	*mock.Call
+}
+
+// IsUserMemberOfTaskList is a helper method to define mock.On call
+//   - ctx context.Context
+//   - listID string
+//   - userID string
+func (_e *MockTasklistMembersRepository_Expecter) IsUserMemberOfTaskList(ctx any, listID any, userID any) *MockTasklistMembersRepository_IsUserMemberOfTaskList_Call {
+	return &MockTasklistMembersRepository_IsUserMemberOfTaskList_Call{Call: _e.mock.On("IsUserMemberOfTaskList", ctx, listID, userID)}
+}
+
+func (_c *MockTasklistMembersRepository_IsUserMemberOfTaskList_Call) Run(run func(ctx context.Context, listID string, userID string)) *MockTasklistMembersRepository_IsUserMemberOfTaskList_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockTasklistMembersRepository_IsUserMemberOfTaskList_Call) Return(b bool, err error) *MockTasklistMembersRepository_IsUserMemberOfTaskList_Call {
+	_c.Call.Return(b, err)
+	return _c
+}
+
+func (_c *MockTasklistMembersRepository_IsUserMemberOfTaskList_Call) RunAndReturn(run func(ctx context.Context, listID string, userID string) (bool, error)) *MockTasklistMembersRepository_IsUserMemberOfTaskList_Call {
 	_c.Call.Return(run)
 	return _c
 }

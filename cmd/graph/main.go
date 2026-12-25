@@ -4,7 +4,6 @@ import (
 	"context"
 	"log"
 	"net/http"
-	"os"
 	"strconv"
 	"todo-sap-onboarding/internal/config"
 	"todo-sap-onboarding/internal/config/db"
@@ -23,14 +22,7 @@ import (
 	"github.com/vektah/gqlparser/v2/ast"
 )
 
-const defaultPort = "8080"
-
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = defaultPort
-	}
-
 	envConfig := config.LoadEnvVars("TODO_SERVER_GRAPHQL_PORT")
 	//envConfig := &config.Config{
 	//	Port:       3031,

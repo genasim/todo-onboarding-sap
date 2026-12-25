@@ -13,7 +13,9 @@ import (
 	"github.com/99designs/gqlgen/graphql"
 )
 
-const UserContextKey = "user-context-key"
+type contextKey string
+
+const UserContextKey = contextKey("user-context-key")
 
 func AuthDirective(service services.UserService) Directive {
 	return func(ctx context.Context, obj any, next graphql.Resolver) (res any, err error) {

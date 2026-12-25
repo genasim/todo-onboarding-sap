@@ -16,7 +16,7 @@ func TestUserService_CreateUser(t *testing.T) {
 	t.Parallel()
 	t.Run("should create user successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		const name, email = "John Doe", "john.doe@example.com"
@@ -42,7 +42,7 @@ func TestUserService_CreateUser(t *testing.T) {
 		tt := tt
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+			mockRepo := mocks.NewMockUserRepository(t)
 			userService := services.NewUserService(mockRepo)
 
 			newUser, err := userService.CreateUser(context.Background(), tt.username, tt.email)
@@ -53,7 +53,7 @@ func TestUserService_CreateUser(t *testing.T) {
 
 	t.Run("should return error when repository fails", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		const name, email = "John Doe", "john.doe@example.com"
@@ -74,7 +74,7 @@ func TestUserService_GetUser(t *testing.T) {
 	t.Parallel()
 	t.Run("should get user successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		const userID = "user-123"
@@ -90,7 +90,7 @@ func TestUserService_GetUser(t *testing.T) {
 
 	t.Run("should return error when user not found", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		const userID = "non-existent-id"
@@ -106,7 +106,7 @@ func TestUserService_GetUser(t *testing.T) {
 
 	t.Run("should return error for empty user ID", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		user, err := userService.GetUser(context.Background(), "")
@@ -120,7 +120,7 @@ func TestUserService_GetUsers(t *testing.T) {
 	t.Parallel()
 	t.Run("should get all users successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		expectedUsers := []*models.User{
@@ -138,7 +138,7 @@ func TestUserService_GetUsers(t *testing.T) {
 
 	t.Run("should return error when repository fails", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		repoError := errors.New("database error")
@@ -155,7 +155,7 @@ func TestUserService_UpdateUser(t *testing.T) {
 	t.Parallel()
 	t.Run("should update user successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		userToUpdate := models.User{ID: "user-123", Name: "Updated Name", Email: "updated@example.com"}
@@ -168,7 +168,7 @@ func TestUserService_UpdateUser(t *testing.T) {
 
 	t.Run("should return error when repository fails", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		userToUpdate := models.User{ID: "user-123", Name: "Updated Name", Email: "updated@example.com"}
@@ -185,7 +185,7 @@ func TestUserService_DeleteUser(t *testing.T) {
 	t.Parallel()
 	t.Run("should delete user successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		const userID = "user-123"
@@ -200,7 +200,7 @@ func TestUserService_DeleteUser(t *testing.T) {
 
 	t.Run("should return error when repository fails", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		const userID = "user-123"
@@ -215,7 +215,7 @@ func TestUserService_DeleteUser(t *testing.T) {
 
 	t.Run("should return error for empty user ID", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		userService := services.NewUserService(mockRepo)
 
 		deletedId, err := userService.DeleteUser(context.Background(), "")
@@ -228,7 +228,7 @@ func TestUserService_GetUsersByIDs(t *testing.T) {
 	t.Parallel()
 	t.Run("should get users successfully", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		service := services.NewUserService(mockRepo)
 
 		userIDs := []string{"user-1", "user-2"}
@@ -244,7 +244,7 @@ func TestUserService_GetUsersByIDs(t *testing.T) {
 
 	t.Run("should return empty slice for empty user IDs", func(t *testing.T) {
 		t.Parallel()
-		mockRepo := mocks.NewMockRepository[models.UserDto, models.User](t)
+		mockRepo := mocks.NewMockUserRepository(t)
 		service := services.NewUserService(mockRepo)
 
 		users, err := service.GetUsersByIDs(context.Background(), []string{})

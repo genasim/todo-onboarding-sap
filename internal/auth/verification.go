@@ -34,7 +34,7 @@ func VerifyRequest(ctx context.Context, token string) (*GitHubUser, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to validate token with GitHub: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
 		return nil, errors.New("invalid github authorization token")
