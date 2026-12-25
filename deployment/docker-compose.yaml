@@ -4,7 +4,7 @@ services:
     build:
       context: ..
       dockerfile: deployment/Dockerfile-httpserver
-      #      target: builder
+      target: dev
       args:
         - USER=todo-server-http
     env_file:
@@ -15,11 +15,11 @@ services:
     environment:
       PORT: ${TODO_SERVER_HTTP_PORT:-3333}
     command: go run ./cmd/server/main.go
-    #    develop:
-    #      watch:
-    #        - action: sync+restart
-    #          path: ..
-    #          target: /src
+    develop:
+      watch:
+        - action: sync+restart
+          path: ..
+          target: /src
     depends_on:
       - postgres-db
     restart: always
@@ -28,7 +28,7 @@ services:
     build:
       context: ..
       dockerfile: deployment/Dockerfile-graphserver
-    #      target: builder
+      target: dev
       args:
         - USER=todo-server-graphql
     env_file:
@@ -39,11 +39,11 @@ services:
     environment:
       PORT: ${TODO_SERVER_GRAPHQL_PORT:-3333}
     command: go run ./cmd/graph/main.go
-    #    develop:
-    #      watch:
-    #        - action: sync+restart
-    #          path: ..
-    #          target: /src
+    develop:
+      watch:
+        - action: sync+restart
+          path: ..
+          target: /src
     depends_on:
       - postgres-db
     restart: always
