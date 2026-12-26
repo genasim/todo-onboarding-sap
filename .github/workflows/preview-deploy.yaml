@@ -1,0 +1,194 @@
+name: Preview deployment
+
+# Reusable workflow: creates (or updates) a Dokploy preview deployment for a PR image
+# and comments the result on the PR.
+on:
+  workflow_call:
+    inputs:
+      service-name:
+        description: Human-readable service name. It labels the PR comment, and each service keeps its own comment.
+        required: true
+        type: string
+      app-domain:
+        description: Base domain of the service. The preview host becomes preview-pr-<number>.<app-domain>.
+        required: true
+        type: string
+      pr-number:
+        description: Pull request number. The image tag is pr-<number>.
+        required: true
+        type: number
+    secrets:
+      DOKPLOY_URL:
+        description: Dokploy base URL, without a trailing slash.
+        required: true
+      DOKPLOY_API_KEY:
+        description: Dokploy API key.
+        required: true
+      DOKPLOY_APP_ID:
+        description: ID of the Dokploy application that gets the preview.
+        required: true
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      PR_TAG: pr-${{ inputs.pr-number }}
+    steps:
+      - name: Create or update the Dokploy preview deployment
+        id: create
+        run: |
+          # Deployments created before this moment belong to an earlier push; allow a little clock skew.
+          echo "started_at=$(date -u -d '15 seconds ago' +%Y-%m-%dT%H:%M:%S.000Z)" >> "$GITHUB_OUTPUT"
+          curl -sSL --fail-with-body -X POST "${{ secrets.DOKPLOY_URL }}/api/previewDeployment.create" \
+            -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -cn --arg tag "$PR_TAG" --arg appID "${{ secrets.DOKPLOY_APP_ID }}" '{tag: $tag, applicationId: $appID}')" \
+            > "$RUNNER_TEMP/create.log" 2>&1 || { cat "$RUNNER_TEMP/create.log"; exit 1; }
+          cat "$RUNNER_TEMP/create.log"
+
+      - name: Set the preview domain host
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          APP_ID: ${{ secrets.DOKPLOY_APP_ID }}
+          PREVIEW_HOST: preview-pr-${{ inputs.pr-number }}.${{ inputs.app-domain }}
+        run: |
+          # The preview record can take a moment to appear after the create call.
+          DOMAIN_ID=""
+          CURRENT_HOST=""
+          for i in $(seq 1 30); do
+            PREVIEW=$(curl -fsSL -H "x-api-key: $DOKPLOY_API_KEY" \
+              "$DOKPLOY_URL/api/previewDeployment.all?applicationId=$APP_ID" |
+              jq -c --arg tag "$PR_TAG" '
+                [.[] | select(.imageTag == $tag and .domainId != null)][0] // empty
+                | {domainId: .domainId, host: .domain.host}' || true)
+            if [ -n "$PREVIEW" ]; then
+              DOMAIN_ID=$(jq -r '.domainId' <<< "$PREVIEW")
+              CURRENT_HOST=$(jq -r '.host // empty' <<< "$PREVIEW")
+              break
+            fi
+            sleep 5
+          done
+          if [ -z "$DOMAIN_ID" ]; then
+            echo "ERROR: no Dokploy preview deployment with a domain found for image tag $PR_TAG" >&2
+            exit 1
+          fi
+          # Dokploy may store the host with a trailing dot.
+          if [ "${CURRENT_HOST%.}" = "$PREVIEW_HOST" ]; then
+            echo "Preview host is already $PREVIEW_HOST"
+            exit 0
+          fi
+          curl -sSL --fail-with-body -X POST "$DOKPLOY_URL/api/domain.update" \
+            -H "x-api-key: $DOKPLOY_API_KEY" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -cn --arg id "$DOMAIN_ID" --arg host "$PREVIEW_HOST" '{domainId: $id, host: $host}')"
+          echo
+          echo "Preview host set to $PREVIEW_HOST"
+
+      - name: Comment the preview status on the PR
+        if: always() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          APP_ID: ${{ secrets.DOKPLOY_APP_ID }}
+          SERVICE_NAME: ${{ inputs.service-name }}
+          STARTED_AT: ${{ steps.create.outputs.started_at }}
+          CREATE_OUTCOME: ${{ steps.create.outcome }}
+          PR_NUMBER: ${{ inputs.pr-number }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          MARKER="<!-- dokploy-preview-status: $SERVICE_NAME -->"
+          STATUS=FAIL
+          HOST=""
+          DEPLOY_ID=""
+          DEPLOY_STATUS=""
+          ERROR_MESSAGE=""
+          LOGS="$RUNNER_TEMP/logs.txt"
+          : > "$LOGS"
+
+          if [ "$CREATE_OUTCOME" = "success" ]; then
+            # Wait (up to 5 minutes) for the deployment started by this run to finish.
+            for i in $(seq 1 60); do
+              PREVIEW=$(curl -fsSL -H "x-api-key: $DOKPLOY_API_KEY" \
+                "$DOKPLOY_URL/api/previewDeployment.all?applicationId=$APP_ID" |
+                jq -c --arg tag "$PR_TAG" --arg since "$STARTED_AT" '
+                  [.[] | select(.imageTag == $tag)][0] // empty
+                  | . as $p
+                  | ($p.deployments // [] | map(select(.createdAt >= $since)) | sort_by(.createdAt) | last) as $d
+                  | {host: $p.domain.host, id: $d.deploymentId, status: $d.status, error: $d.errorMessage}' || true)
+              if [ -n "$PREVIEW" ]; then
+                HOST=$(jq -r '.host // empty' <<< "$PREVIEW")
+                DEPLOY_ID=$(jq -r '.id // empty' <<< "$PREVIEW")
+                DEPLOY_STATUS=$(jq -r '.status // empty' <<< "$PREVIEW")
+                ERROR_MESSAGE=$(jq -r '.error // empty' <<< "$PREVIEW")
+              fi
+              case "$DEPLOY_STATUS" in
+                done) STATUS=SUCCESS; break ;;
+                error|cancelled) break ;;
+              esac
+              sleep 5
+            done
+            [ "$STATUS" = SUCCESS ] || [ -n "$ERROR_MESSAGE" ] || ERROR_MESSAGE="Deployment status: ${DEPLOY_STATUS:-not found} (timed out waiting for it to finish)"
+          else
+            ERROR_MESSAGE="Could not create the preview deployment"
+          fi
+
+          if [ "$STATUS" = FAIL ]; then
+            if [ "$CREATE_OUTCOME" != "success" ]; then
+              cat "$RUNNER_TEMP/create.log" > "$LOGS" 2>/dev/null || true
+            elif [ -n "$DEPLOY_ID" ]; then
+              # GET /api/deployment.readLogs returns the deployment log as a string; "tail" is the number of lines (default 100, max 10000).
+              curl -sSL --fail -H "x-api-key: $DOKPLOY_API_KEY" \
+                "$DOKPLOY_URL/api/deployment.readLogs?deploymentId=$DEPLOY_ID&tail=500" -o "$RUNNER_TEMP/raw-logs.txt" || true
+              jq -r 'if type == "string" then . else tojson end' "$RUNNER_TEMP/raw-logs.txt" > "$LOGS" 2>/dev/null \
+                || cp "$RUNNER_TEMP/raw-logs.txt" "$LOGS" 2>/dev/null || true
+            fi
+            [ -s "$LOGS" ] || printf '%s\n' "${ERROR_MESSAGE:-No logs available.}" > "$LOGS"
+            # GitHub comments are limited to 65536 characters.
+            tail -c 50000 "$LOGS" > "$LOGS.tail" && mv "$LOGS.tail" "$LOGS"
+          fi
+
+          HOST="${HOST%.}"
+          if [ -n "$HOST" ]; then URL="https://$HOST"; else URL="n/a"; fi
+          if [ "$STATUS" = SUCCESS ]; then ICON="✅"; else ICON="❌"; fi
+
+          BODY="$RUNNER_TEMP/comment.md"
+          {
+            echo "$MARKER"
+            echo "### $ICON Preview deployment ($SERVICE_NAME): $STATUS"
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| **Status** | $STATUS |"
+            echo "| **Preview URL** | $URL |"
+            echo "| **Image tag** | \`$PR_TAG\` |"
+            echo "| **Last updated** | $(date -u '+%Y-%m-%d %H:%M:%S UTC') |"
+            echo "| **Workflow run** | [view run]($RUN_URL) |"
+            if [ "$STATUS" = FAIL ]; then
+              echo
+              echo "<details>"
+              echo "<summary>Dokploy logs</summary>"
+              echo
+              echo '````text'
+              cat "$LOGS"
+              echo '````'
+              echo
+              echo "</details>"
+            fi
+          } > "$BODY"
+
+          # Update the existing comment if there is one, so each PR keeps a single status comment.
+          COMMENT_ID=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -n1)
+          if [ -n "$COMMENT_ID" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$COMMENT_ID" -F body=@"$BODY" > /dev/null
+          else
+            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@"$BODY" > /dev/null
+          fi
+
+          [ "$STATUS" = SUCCESS ] || exit 1
