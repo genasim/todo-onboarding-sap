@@ -9,6 +9,10 @@ on:
         description: Human-readable service name. It labels the PR comment, and each service keeps its own comment.
         required: true
         type: string
+      app-domain:
+        description: Base domain of the service. The preview host becomes preview-pr-<number>.<app-domain>.
+        required: true
+        type: string
       pr-number:
         description: Pull request number. The image tag is pr-<number>.
         required: true
@@ -44,6 +48,45 @@ jobs:
             -d "$(jq -cn --arg tag "$PR_TAG" --arg appID "${{ secrets.DOKPLOY_APP_ID }}" '{tag: $tag, applicationId: $appID}')" \
             > "$RUNNER_TEMP/create.log" 2>&1 || { cat "$RUNNER_TEMP/create.log"; exit 1; }
           cat "$RUNNER_TEMP/create.log"
+
+      - name: Set the preview domain host
+        env:
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          APP_ID: ${{ secrets.DOKPLOY_APP_ID }}
+          PREVIEW_HOST: preview-pr-${{ inputs.pr-number }}.${{ inputs.app-domain }}
+        run: |
+          # The preview record can take a moment to appear after the create call.
+          DOMAIN_ID=""
+          CURRENT_HOST=""
+          for i in $(seq 1 30); do
+            PREVIEW=$(curl -fsSL -H "x-api-key: $DOKPLOY_API_KEY" \
+              "$DOKPLOY_URL/api/previewDeployment.all?applicationId=$APP_ID" |
+              jq -c --arg tag "$PR_TAG" '
+                [.[] | select(.imageTag == $tag and .domainId != null)][0] // empty
+                | {domainId: .domainId, host: .domain.host}' || true)
+            if [ -n "$PREVIEW" ]; then
+              DOMAIN_ID=$(jq -r '.domainId' <<< "$PREVIEW")
+              CURRENT_HOST=$(jq -r '.host // empty' <<< "$PREVIEW")
+              break
+            fi
+            sleep 5
+          done
+          if [ -z "$DOMAIN_ID" ]; then
+            echo "ERROR: no Dokploy preview deployment with a domain found for image tag $PR_TAG" >&2
+            exit 1
+          fi
+          # Dokploy may store the host with a trailing dot.
+          if [ "${CURRENT_HOST%.}" = "$PREVIEW_HOST" ]; then
+            echo "Preview host is already $PREVIEW_HOST"
+            exit 0
+          fi
+          curl -sSL --fail-with-body -X POST "$DOKPLOY_URL/api/domain.update" \
+            -H "x-api-key: $DOKPLOY_API_KEY" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -cn --arg id "$DOMAIN_ID" --arg host "$PREVIEW_HOST" '{domainId: $id, host: $host}')"
+          echo
+          echo "Preview host set to $PREVIEW_HOST"
 
       - name: Comment the preview status on the PR
         if: always() && github.event_name == 'pull_request'

@@ -171,6 +171,7 @@ jobs:
     uses: ./.github/workflows/preview-deploy.yaml
     with:
       service-name: REST server
+      app-domain: rest-app.sap-onboarding.genadikolev.eu
       pr-number: ${{ github.event.number }}
     secrets:
       DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
@@ -189,6 +190,7 @@ jobs:
     uses: ./.github/workflows/preview-deploy.yaml
     with:
       service-name: GraphQL server
+      app-domain: graph-app.sap-onboarding.genadikolev.eu
       pr-number: ${{ github.event.number }}
     secrets:
       DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
