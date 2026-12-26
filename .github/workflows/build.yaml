@@ -8,6 +8,14 @@ on:
 permissions:
   contents: read
 
+env:
+  PR_TAG: pr-${{ github.event.number }}
+  PREVIEW_HOST: preview-pr-${{ github.event.number }}.app.sap-onboarding.genadikolev.eu
+  DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+  DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+  DOKPLOY_GRAPH_APP_ID: ${{ secrets.DOKPLOY_GRAPH_APP_ID }}
+  DOKPLOY_GRAPH_WEBHOOK_URL: ${{ secrets.DOKPLOY_GRAPH_WEBHOOK_URL }}
+
 jobs:
   unit-tests:
     name: Unit tests
@@ -127,13 +135,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    env:
-      PR_TAG: pr-${{ github.event.number }}
-      PREVIEW_HOST: preview-pr-${{ github.event.number }}.app.sap-onboarding.genadikolev.eu
-      DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-      DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-      DOKPLOY_GRAPH_APP_ID: ${{ secrets.DOKPLOY_GRAPH_APP_ID }}
-      DOKPLOY_GRAPH_WEBHOOK_URL: ${{ secrets.DOKPLOY_GRAPH_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v7
       - name: Set up Docker Buildx
@@ -169,11 +170,11 @@ jobs:
     name: Deploy GraphQL server to preview
     needs:
       - build-graphql
-    runs-on: ubuntu:latest
+    runs-on: ubuntu-latest
     steps:
       - name: Create or update the Dokploy preview deployment
         run: |
-          curl -fsS -X POST "$DOKPLOY_URL"/api/previewDeployment.create \
+          curl -fsS -X POST $DOKPLOY_URL/api/previewDeployment.create \
             -H "x-api-key: $DOKPLOY_API_KEY"
             -H "Content-Type: application/json" \
             -d "$(jq -cn --arg tag "$PR_TAG" --arg appID "$DOKPLOY_GRAPH_APP_ID" '{tag: $tag, applicationId: $appID}')"
