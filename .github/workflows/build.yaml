@@ -8,6 +8,14 @@ on:
 permissions:
   contents: read
 
+env:
+  PR_TAG: pr-${{ github.event.number }}
+  PREVIEW_HOST: preview-pr-${{ github.event.number }}.app.sap-onboarding.genadikolev.eu
+  DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+  DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+  DOKPLOY_GRAPH_APP_ID: ${{ secrets.DOKPLOY_GRAPH_APP_ID }}
+  DOKPLOY_GRAPH_WEBHOOK_URL: ${{ secrets.DOKPLOY_GRAPH_WEBHOOK_URL }}
+
 jobs:
   unit-tests:
     name: Unit tests
@@ -163,13 +171,38 @@ jobs:
     needs:
       - build-graphql
     runs-on: ubuntu-latest
-    env:
-      PR_TAG: pr-${{ github.event.number }}
     steps:
       - name: Create or update the Dokploy preview deployment
         id: create
         run: |
-          curl -sSL --fail-with-body -X POST "${{ secrets.DOKPLOY_URL }}/api/previewDeployment.create" \
+          RESPONSE=$(curl -sSL --fail-with-body -X POST "${{ secrets.DOKPLOY_URL }}/api/previewDeployment.create" \
             -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" \
             -H 'Content-Type: application/json' \
-            -d "$(jq -cn --arg tag "$PR_TAG" --arg appID "${{ secrets.DOKPLOY_GRAPH_APP_ID }}" '{tag: $tag, applicationId: $appID}')"
+            -d "$(jq -cn --arg tag "$PR_TAG" --arg appID "${{ secrets.DOKPLOY_GRAPH_APP_ID }}" '{tag: $tag, applicationId: $appID}')")
+          echo "Dokploy response: $RESPONSE"
+          # The response shape is unverified, so accept the domain ID at the top level, nested, or under .data.
+          DOMAIN_ID=$(echo "$RESPONSE" | jq -r '(.domainId // .domain.domainId // .data.domainId // .data.domain.domainId) // empty' 2>/dev/null || true)
+          echo "domain_id=$DOMAIN_ID" >> "$GITHUB_OUTPUT"
+      - name: Update the preview domain host
+        env:
+          DOMAIN_ID: ${{ steps.create.outputs.domain_id }}
+        run: |
+          # Fall back to looking the preview up by image tag if the create response had no domain ID.
+          if [ -z "$DOMAIN_ID" ]; then
+            for i in $(seq 1 30); do
+              DOMAIN_ID=$(curl -fsSL -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" \
+                "${{ secrets.DOKPLOY_URL }}/api/previewDeployment.all?applicationId=${{ secrets.DOKPLOY_GRAPH_APP_ID }}" |
+                jq -r --arg tag "$PR_TAG" '[.[] | select(.imageTag == $tag)][0].domainId // empty')
+              [ -n "$DOMAIN_ID" ] && break
+              sleep 5
+            done
+          fi
+          if [ -z "$DOMAIN_ID" ]; then
+            echo "ERROR: no Dokploy preview deployment found for image tag $PR_TAG" >&2
+            exit 1
+          fi
+          curl -sSL --fail-with-body -X POST "${{ secrets.DOKPLOY_URL }}/api/domain.update" \
+            -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -cn --arg id "$DOMAIN_ID" --arg host "$PREVIEW_HOST" '{domainId: $id, host: $host}')"
+          echo "Preview available at https://$PREVIEW_HOST"
