@@ -8,6 +8,14 @@ on:
 permissions:
   contents: read
 
+env:
+  PR_TAG: pr-${{ github.event.number }}
+  PREVIEW_HOST: preview-pr-${{ github.event.number }}.app.sap-onboarding.genadikolev.eu
+  DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+  DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+  DOKPLOY_GRAPH_APP_ID: ${{ secrets.DOKPLOY_GRAPH_APP_ID }}
+  DOKPLOY_GRAPH_WEBHOOK_URL: ${{ secrets.DOKPLOY_GRAPH_WEBHOOK_URL }}
+
 jobs:
   unit-tests:
     name: Unit tests
@@ -127,13 +135,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    env:
-      PR_TAG: pr-${{ github.event.number }}
-      PREVIEW_HOST: preview-pr-${{ github.event.number }}.app.sap-onboarding.genadikolev.eu
-      DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-      DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-      DOKPLOY_GRAPH_APP_ID: ${{ secrets.DOKPLOY_GRAPH_APP_ID }}
-      DOKPLOY_GRAPH_WEBHOOK_URL: ${{ secrets.DOKPLOY_GRAPH_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v7
       - name: Set up Docker Buildx
@@ -169,20 +170,20 @@ jobs:
     name: Deploy GraphQL server to preview
     needs:
       - build-graphql
-    runs-on: ubuntu:latest
+    runs-on: ubuntu-latest
     steps:
       - name: Create or update the Dokploy preview deployment
         run: |
-          curl -fsS -X POST "$DOKPLOY_URL"/api/previewDeployment.create \
-            -H "x-api-key: $DOKPLOY_API_KEY"
-            -H "Content-Type: application/json" \
-            -d "$(jq -cn --arg tag "$PR_TAG" --arg appID "$DOKPLOY_GRAPH_APP_ID" '{tag: $tag, applicationId: $appID}')"
+          curl -fsSL -X POST ${{ secrets.DOKPLOY_URL }}/api/previewDeployment.create \
+            -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}"
+            -H 'Content-Type: application/json'  \
+            -d "$(jq -cn --arg tag "$PR_TAG" --arg appID "${{ secrets.DOKPLOY_GRAPH_APP_ID }}" '{tag: $tag, applicationId: $appID}')"
       - name: Update the preview domain host
         run: |
           # The preview record may take a moment to appear after the webhook call.
           for i in $(seq 1 30); do
-            DOMAIN_ID=$(curl -fsS -H "x-api-key: $DOKPLOY_API_KEY" \
-              "$DOKPLOY_URL/api/previewDeployment.all?applicationId=$DOKPLOY_GRAPH_APP_ID" |
+            DOMAIN_ID=$(curl -fsSL -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" \
+              "${{ secrets.DOKPLOY_URL }}/api/previewDeployment.all?applicationId=${{ secrets.DOKPLOY_GRAPH_APP_ID }}" |
               jq -r --arg tag "$PR_TAG" '[.[] | select(.imageTag == $tag)][0].domainId // empty')
             [ -n "$DOMAIN_ID" ] && break
             sleep 5
@@ -191,8 +192,8 @@ jobs:
             echo "ERROR: no Dokploy preview deployment found for image tag $PR_TAG" >&2
             exit 1
           fi
-          curl -fsS -X POST "$DOKPLOY_URL/api/domain.update" \
-            -H "x-api-key: $DOKPLOY_API_KEY" \
-            -H "Content-Type: application/json" \
+          curl -fsSL -X POST "${{ secrets.DOKPLOY_URL }}/api/domain.update" \
+            -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" \
+            -H 'Content-Type: application/json'  \
             -d "$(jq -cn --arg id "$DOMAIN_ID" --arg host "$PREVIEW_HOST" '{domainId: $id, host: $host}')"
           echo "Preview available at https://$PREVIEW_HOST"
