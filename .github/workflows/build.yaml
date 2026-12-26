@@ -1,4 +1,4 @@
-name: Build and lint To-do app
+name: Test, Build and Deploy REST & GraphQL images to PREVIEW
 on:
   pull_request:
     branches: [main]
@@ -100,7 +100,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}/http-server
+          images: ghcr.io/${{ github.repository }}/rest-server
           tags: |
             type=ref,event=pr
       - name: Build and push httpserver image
@@ -109,7 +109,8 @@ jobs:
           context: .
           file: deployment/Dockerfile-httpserver
           target: prod
-          build-args: USER=todo
+          build-args: |
+            USER=todo-server-rest
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
@@ -117,7 +118,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=httpserver
 
   build-graphql:
-    name: Build GraphQL server and create preview
+    name: Build GraphQL server
     runs-on: ubuntu-latest
     needs:
       - linter
@@ -151,136 +152,45 @@ jobs:
           file: deployment/Dockerfile-graphserver
           target: prod
           build-args: |
-            USER=todo-server
+            USER=todo-server-graph
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=graphserver
           cache-to: type=gha,mode=max,scope=graphserver
 
-  deploy-graph:
-    name: Deploy GraphQL server to preview
+  deploy-rest:
+    name: Deploy REST server to preview
+    if: github.event_name == 'pull_request'
     needs:
+      - build-http
       - build-graphql
-    runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: write
-    env:
-      PR_TAG: pr-${{ github.event.number }}
-    steps:
-      - name: Create or update the Dokploy preview deployment
-        id: create
-        run: |
-          # Deployments created before this moment belong to an earlier push; allow a little clock skew.
-          echo "started_at=$(date -u -d '15 seconds ago' +%Y-%m-%dT%H:%M:%S.000Z)" >> "$GITHUB_OUTPUT"
-          curl -sSL --fail-with-body -X POST "${{ secrets.DOKPLOY_URL }}/api/previewDeployment.create" \
-            -H "x-api-key: ${{ secrets.DOKPLOY_API_KEY }}" \
-            -H 'Content-Type: application/json' \
-            -d "$(jq -cn --arg tag "$PR_TAG" --arg appID "${{ secrets.DOKPLOY_GRAPH_APP_ID }}" '{tag: $tag, applicationId: $appID}')" \
-            > "$RUNNER_TEMP/create.log" 2>&1 || { cat "$RUNNER_TEMP/create.log"; exit 1; }
-          cat "$RUNNER_TEMP/create.log"
+    uses: ./.github/workflows/preview-deploy.yaml
+    with:
+      service-name: REST server
+      pr-number: ${{ github.event.number }}
+    secrets:
+      DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+      DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+      DOKPLOY_APP_ID: ${{ secrets.DOKPLOY_REST_APP_ID }}
 
-      - name: Comment the preview status on the PR
-        if: always() && github.event_name == 'pull_request'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          APP_ID: ${{ secrets.DOKPLOY_GRAPH_APP_ID }}
-          STARTED_AT: ${{ steps.create.outputs.started_at }}
-          CREATE_OUTCOME: ${{ steps.create.outcome }}
-          PR_NUMBER: ${{ github.event.number }}
-          REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          MARKER='<!-- dokploy-preview-status -->'
-          STATUS=FAIL
-          HOST=""
-          DEPLOY_ID=""
-          DEPLOY_STATUS=""
-          ERROR_MESSAGE=""
-          LOGS="$RUNNER_TEMP/logs.txt"
-          : > "$LOGS"
-
-          if [ "$CREATE_OUTCOME" = "success" ]; then
-            # Wait (up to 5 minutes) for the deployment started by this run to finish.
-            for i in $(seq 1 60); do
-              PREVIEW=$(curl -fsSL -H "x-api-key: $DOKPLOY_API_KEY" \
-                "$DOKPLOY_URL/api/previewDeployment.all?applicationId=$APP_ID" |
-                jq -c --arg tag "$PR_TAG" --arg since "$STARTED_AT" '
-                  [.[] | select(.imageTag == $tag)][0] // empty
-                  | . as $p
-                  | ($p.deployments // [] | map(select(.createdAt >= $since)) | sort_by(.createdAt) | last) as $d
-                  | {host: $p.domain.host, id: $d.deploymentId, status: $d.status, error: $d.errorMessage}' || true)
-              if [ -n "$PREVIEW" ]; then
-                HOST=$(jq -r '.host // empty' <<< "$PREVIEW")
-                DEPLOY_ID=$(jq -r '.id // empty' <<< "$PREVIEW")
-                DEPLOY_STATUS=$(jq -r '.status // empty' <<< "$PREVIEW")
-                ERROR_MESSAGE=$(jq -r '.error // empty' <<< "$PREVIEW")
-              fi
-              case "$DEPLOY_STATUS" in
-                done) STATUS=SUCCESS; break ;;
-                error|cancelled) break ;;
-              esac
-              sleep 5
-            done
-            [ "$STATUS" = SUCCESS ] || [ -n "$ERROR_MESSAGE" ] || ERROR_MESSAGE="Deployment status: ${DEPLOY_STATUS:-not found} (timed out waiting for it to finish)"
-          else
-            ERROR_MESSAGE="Could not create the preview deployment"
-          fi
-
-          if [ "$STATUS" = FAIL ]; then
-            if [ "$CREATE_OUTCOME" != "success" ]; then
-              cat "$RUNNER_TEMP/create.log" > "$LOGS" 2>/dev/null || true
-            elif [ -n "$DEPLOY_ID" ]; then
-              # GET /api/deployment.readLogs returns the deployment log as a string; "tail" is the number of lines (default 100, max 10000).
-              curl -sSL --fail -H "x-api-key: $DOKPLOY_API_KEY" \
-                "$DOKPLOY_URL/api/deployment.readLogs?deploymentId=$DEPLOY_ID&tail=500" -o "$RUNNER_TEMP/raw-logs.txt" || true
-              jq -r 'if type == "string" then . else tojson end' "$RUNNER_TEMP/raw-logs.txt" > "$LOGS" 2>/dev/null \
-                || cp "$RUNNER_TEMP/raw-logs.txt" "$LOGS" 2>/dev/null || true
-            fi
-            [ -s "$LOGS" ] || printf '%s\n' "${ERROR_MESSAGE:-No logs available.}" > "$LOGS"
-            # GitHub comments are limited to 65536 characters.
-            tail -c 50000 "$LOGS" > "$LOGS.tail" && mv "$LOGS.tail" "$LOGS"
-          fi
-
-          HOST="${HOST%.}"
-          if [ -n "$HOST" ]; then URL="https://$HOST"; else URL="n/a"; fi
-          if [ "$STATUS" = SUCCESS ]; then ICON="✅"; else ICON="❌"; fi
-
-          BODY="$RUNNER_TEMP/comment.md"
-          {
-            echo "$MARKER"
-            echo "### $ICON Preview deployment: $STATUS"
-            echo
-            echo "| | |"
-            echo "|---|---|"
-            echo "| **Status** | $STATUS |"
-            echo "| **Preview URL** | $URL |"
-            echo "| **Image tag** | \`$PR_TAG\` |"
-            echo "| **Last updated** | $(date -u '+%Y-%m-%d %H:%M:%S UTC') |"
-            echo "| **Workflow run** | [view run]($RUN_URL) |"
-            if [ "$STATUS" = FAIL ]; then
-              echo
-              echo "<details>"
-              echo "<summary>Dokploy logs</summary>"
-              echo
-              echo '````text'
-              cat "$LOGS"
-              echo '````'
-              echo
-              echo "</details>"
-            fi
-          } > "$BODY"
-
-          # Update the existing comment if there is one, so each PR keeps a single status comment.
-          COMMENT_ID=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" --paginate \
-            --jq ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -n1)
-          if [ -n "$COMMENT_ID" ]; then
-            gh api -X PATCH "repos/$REPO/issues/comments/$COMMENT_ID" -F body=@"$BODY" > /dev/null
-          else
-            gh api -X POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@"$BODY" > /dev/null
-          fi
-
-          [ "$STATUS" = SUCCESS ] || exit 1
+  deploy-graph:
+    name: Deploy GraphQL server to preview
+    if: github.event_name == 'pull_request'
+    needs:
+      - build-http
+      - build-graphql
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/preview-deploy.yaml
+    with:
+      service-name: GraphQL server
+      pr-number: ${{ github.event.number }}
+    secrets:
+      DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+      DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+      DOKPLOY_APP_ID: ${{ secrets.DOKPLOY_GRAPH_APP_ID }}
