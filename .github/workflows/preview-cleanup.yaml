@@ -1,0 +1,88 @@
+name: Clean up PR preview
+
+# Runs when a pull request is merged or closed. A merged PR is also a closed one,
+# so the single "closed" event covers both.
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    name: Clean up ${{ matrix.service }} preview
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: REST server
+            package: rest-server
+            app-id-secret: DOKPLOY_REST_APP_ID
+          - service: GraphQL server
+            package: graph-server
+            app-id-secret: DOKPLOY_GRAPH_APP_ID
+    env:
+      PR_TAG: pr-${{ github.event.number }}
+      DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+      DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+      APP_ID: ${{ secrets[matrix.app-id-secret] }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      OWNER: ${{ github.repository_owner }}
+      # Container packages are published as <repo>/<image>, so the slash is URL-encoded in the API path.
+      PACKAGE_PATH: ${{ github.event.repository.name }}%2F${{ matrix.package }}
+    steps:
+      # The preview goes first, so Dokploy does not try to pull an image that is about to disappear.
+      - name: Delete the Dokploy preview deployment
+        run: |
+          PREVIEW_ID=$(curl -fsSL -H "x-api-key: $DOKPLOY_API_KEY" \
+            "$DOKPLOY_URL/api/previewDeployment.all?applicationId=$APP_ID" |
+            jq -r --arg tag "$PR_TAG" '[.[] | select(.imageTag == $tag)][0].previewDeploymentId // empty')
+          if [ -z "$PREVIEW_ID" ]; then
+            echo "No Dokploy preview deployment found for $PR_TAG, nothing to delete."
+            exit 0
+          fi
+          curl -sSL --fail-with-body -X POST "$DOKPLOY_URL/api/previewDeployment.delete" \
+            -H "x-api-key: $DOKPLOY_API_KEY" \
+            -H 'Content-Type: application/json' \
+            -d "$(jq -cn --arg id "$PREVIEW_ID" '{previewDeploymentId: $id}')"
+          echo
+          echo "Deleted Dokploy preview deployment $PREVIEW_ID ($PR_TAG)."
+
+      # Runs even if the Dokploy step failed, so the registry is still cleaned up.
+      - name: Delete the ${{ env.PR_TAG }} image from GHCR
+        if: always()
+        run: |
+          if ! VERSIONS=$(gh api --paginate \
+            "/users/$OWNER/packages/container/$PACKAGE_PATH/versions?per_page=100" \
+            --jq ".[] | select(.metadata.container.tags | index(\"$PR_TAG\")) | {id: .id, tags: .metadata.container.tags}" \
+            2> "$RUNNER_TEMP/gh-error.txt"); then
+            if grep -q "404" "$RUNNER_TEMP/gh-error.txt"; then
+              echo "Package $PACKAGE_PATH not found, nothing to delete."
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/gh-error.txt" >&2
+            exit 1
+          fi
+
+          if [ -z "$VERSIONS" ]; then
+            echo "No $PR_TAG version found in $PACKAGE_PATH, nothing to delete."
+            exit 0
+          fi
+
+          while IFS= read -r VERSION; do
+            ID=$(jq -r '.id' <<< "$VERSION")
+            TAGS=$(jq -c '.tags' <<< "$VERSION")
+            # Deleting a version removes every tag on it, so leave versions that carry other tags alone.
+            if [ "$TAGS" != "[\"$PR_TAG\"]" ]; then
+              echo "::warning::Skipping version $ID of $PACKAGE_PATH because it has other tags: $TAGS"
+              continue
+            fi
+            gh api -X DELETE "/users/$OWNER/packages/container/$PACKAGE_PATH/versions/$ID"
+            echo "Deleted version $ID ($PR_TAG) of $PACKAGE_PATH."
+          done <<< "$VERSIONS"
